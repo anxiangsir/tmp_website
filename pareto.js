@@ -24,12 +24,12 @@
   if (!THREE) { showFallback(); return; }
 
   /* Logical design canvas (1 unit = 1 CSS px at desktop column width). */
-  var W = 928, H = 364;
-  var OUTER_L = 46, OUTER_R = 10, TOP = 8, BOTTOM = 26, GAP_X = 8, GAP_Y = 16;
+  var W = 928, H = 334;
+  var OUTER_L = 30, OUTER_R = 4, TOP = 4, BOTTOM = 26, GAP_X = 4, GAP_Y = 7;
   var COLS = 5, ROWS = 2;
   var CELL_W = (W - OUTER_L - OUTER_R - GAP_X * (COLS - 1)) / COLS;
   var CELL_H = (H - TOP - BOTTOM - GAP_Y * (ROWS - 1)) / ROWS;
-  var PAD_L = 26, PAD_R = 26, PAD_T = 24, PAD_B = 21;
+  var PAD_L = 23, PAD_R = 18, PAD_T = 22, PAD_B = 19;
   var TEX_SCALE = 2;
 
   var PAL = {
@@ -43,7 +43,7 @@
     axisTitle: '#374151',
     muted: '#4b5563'
   };
-  var FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif';
+  var FONT_STACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 
   var renderer;
   try {
@@ -242,7 +242,7 @@
       var xx = X(t);
       tickPts.push(new THREE.Vector3(xx, H - plot.b, 0), new THREE.Vector3(xx, H - (plot.b + 3), 0));
       scene.add(makeText(fmtK(t), {
-        size: 10.2, weight: 400, color: PAL.tick, ax: 'center', ay: 'top', x: xx, y: plot.b + 5.5
+        size: 10.2, weight: 400, color: PAL.tick, ax: 'center', ay: 'top', x: xx, y: plot.b + 4.5
       }));
     });
     var tickGeo = new THREE.BufferGeometry().setFromPoints(tickPts);
@@ -370,19 +370,19 @@
     scene.add(makeText(ratioTxt, {
       size: 16, weight: 700, color: PAL.ovText, ax: 'right', ay: 'bottom', x: plot.r - 1, y: plot.b - 10.8
     }));
-    scene.add(makeText('fewer tokens', {
+    scene.add(makeText('更少视觉 token', {
       size: 9.2, weight: 500, color: PAL.muted, ax: 'right', ay: 'bottom', x: plot.r - 1, y: plot.b - 1.2
     }));
 
     /* Shared axis titles */
     if (col === 0) {
-      scene.add(makeText('Score', {
-        size: 11.5, weight: 600, color: PAL.axisTitle, rot: Math.PI / 2, x: 13, y: (plot.t + plot.b) / 2
+      scene.add(makeText('分数', {
+        size: 11.5, weight: 600, color: PAL.axisTitle, rot: Math.PI / 2, x: 10, y: (plot.t + plot.b) / 2
       }));
     }
   });
 
-  scene.add(makeText('Mean visual tokens per video (log scale)', {
+  scene.add(makeText('每段视频平均视觉 token 数（对数刻度）', {
     size: 11.5, weight: 500, color: PAL.axisTitle, ax: 'center', ay: 'bottom', x: W / 2, y: H - 4
   }));
 
@@ -498,7 +498,7 @@
     var sw = document.createElement('i');
     sw.style.background = p.model === 'ov' ? '#1783ff' : '#e8890c';
     head.appendChild(sw);
-    head.appendChild(document.createTextNode(p.model === 'ov' ? 'OV2.5-9B · codec' : 'Qwen3.5-9B · uniform frames'));
+    head.appendChild(document.createTextNode(p.model === 'ov' ? 'OV2.5-9B · codec 输入' : 'Qwen3.5-9B · 均匀帧'));
     var sub = document.createElement('div');
     sub.className = 'tip-sub';
     sub.textContent = '(' + p.panel.letter + ') ' + p.panel.title + ' · ' + p.cfg;
@@ -512,8 +512,8 @@
       r.appendChild(l); r.appendChild(v);
       tip.appendChild(r);
     }
-    row('Visual tokens / video', fmtInt(p.tokens));
-    row('Score', Number(p.score).toFixed(2));
+    row('每段视频视觉 token 数', fmtInt(p.tokens));
+    row('分数', Number(p.score).toFixed(2));
   }
 
   function hideTip() {

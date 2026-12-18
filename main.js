@@ -59,7 +59,7 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
   function lateText(n) {
-    return n + ' late frame' + (n === 1 ? '' : 's');
+    return n + ' 帧迟到';
   }
 
   var state = { model: '9B', lenIdx: LENGTHS.length - 1 };
@@ -76,98 +76,105 @@
     var forkLate = d.forkLate[state.lenIdx];
     var serialLate = d.serialLate[state.lenIdx];
 
-    lenOut.textContent = fmtInt(LENGTHS[state.lenIdx]) + ' tokens';
-    document.getElementById('lat-fork-val').textContent = fmtMs(fork);
-    document.getElementById('lat-serial-val').textContent = fmtMs(serial);
-    document.getElementById('lat-fork-late').textContent = lateText(forkLate);
-    document.getElementById('lat-serial-late').textContent = lateText(serialLate);
+    lenOut.textContent = fmtInt(LENGTHS[state.lenIdx]) + ' 个 token';
+    lenInput.style.setProperty('--fill-pct', (state.lenIdx / (LENGTHS.length - 1) * 100).toFixed(1) + '%');
 
     var ratio = serial / fork;
     var ratioVal, ratioSub;
     if (ratio >= 1.05) {
-      ratioVal = Math.round(ratio) + '\u00d7 lower';
-      ratioSub = 'peak delay than waiting for the reply';
+      ratioVal = '低 ' + Math.round(ratio) + '\u00d7';
+      ratioSub = '峰值延迟 · 相比等待回复';
     } else if (ratio <= 0.95) {
-      ratioVal = (1 / ratio).toFixed(1) + '\u00d7 higher';
-      ratioSub = 'short replies finish before the next frame';
+      ratioVal = '高 ' + (1 / ratio).toFixed(1) + '\u00d7';
+      ratioSub = '等待回复更快';
     } else {
-      ratioVal = 'about equal';
-      ratioSub = 'both finish well inside one second';
+      ratioVal = '基本持平';
+      ratioSub = '两者都能在 1 秒内完成';
     }
     document.getElementById('lat-ratio-val').textContent = ratioVal;
     document.getElementById('lat-ratio-sub').textContent = ratioSub;
 
-    var W = 880, plotL = 150, plotR = 792, top = 34, axisY = 232;
+    var x0 = 152, xEndMax = 812, top = 4, axisY = 96;
     var lo = Math.log10(10), hi = Math.log10(40000);
     function x(v) {
       var t = (Math.log10(Math.max(v, 10)) - lo) / (hi - lo);
-      return plotL + t * (plotR - plotL);
+      return x0 + t * (xEndMax - x0);
     }
     var out = [];
-    out.push('<line x1="' + plotL + '" y1="' + top + '" x2="' + plotL + '" y2="' + axisY + '" stroke="' + COLORS.axis + '" stroke-width="1.2"/>');
-    out.push('<line x1="' + plotL + '" y1="' + axisY + '" x2="' + plotR + '" y2="' + axisY + '" stroke="' + COLORS.axis + '" stroke-width="1.2"/>');
-
+    out.push('<defs>' +
+      '<linearGradient id="latBarFork" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#1783ff"/></linearGradient>' +
+      '<linearGradient id="latBarWait" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f5a742"/><stop offset="1" stop-color="#e8890c"/></linearGradient>' +
+      '</defs>');
     [[10, '10 ms'], [100, '100 ms'], [1000, '1 s'], [10000, '10 s']].forEach(function (t) {
       var tx = x(t[0]);
       out.push('<line x1="' + tx + '" y1="' + top + '" x2="' + tx + '" y2="' + axisY + '" stroke="' + COLORS.grid + '" stroke-width="1"/>');
-      out.push('<text x="' + tx + '" y="252" text-anchor="middle" font-size="11.5" fill="' + COLORS.ink2 + '">' + t[1] + '</text>');
+      out.push('<line x1="' + tx + '" y1="' + axisY + '" x2="' + tx + '" y2="' + (axisY + 5) + '" stroke="' + COLORS.axis + '" stroke-width="1.2"/>');
+      out.push('<text x="' + tx + '" y="' + (axisY + 23) + '" text-anchor="middle" font-size="11.5" fill="' + COLORS.ink2 + '">' + t[1] + '</text>');
     });
+    out.push('<line x1="' + x0 + '" y1="' + axisY + '" x2="' + xEndMax + '" y2="' + axisY + '" stroke="' + COLORS.axis + '" stroke-width="1.2"/>');
+    var xs = x(1000);
+    out.push('<line x1="' + xs + '" y1="' + top + '" x2="' + xs + '" y2="' + axisY + '" stroke="#8f9bad" stroke-width="1.2" stroke-dasharray="4 4"/>');
 
-    var x1s = x(1000);
-    out.push('<line x1="' + x1s + '" y1="' + top + '" x2="' + x1s + '" y2="' + axisY + '" stroke="' + COLORS.axis + '" stroke-width="1.2" stroke-dasharray="5 4"/>');
-    out.push('<text x="' + (x1s + 7) + '" y="' + (top - 12) + '" font-size="11.5" fill="' + COLORS.ink2 + '">1 s frame interval</text>');
-
-    function bar(label, value, y, color) {
-      var h = 40, cy = y + h / 2;
-      var x0 = plotL, x1 = x(value), w = Math.max(4, x1 - x0);
-      out.push('<text x="' + (plotL - 14) + '" y="' + (cy + 5) + '" text-anchor="end" font-size="14" font-weight="600" fill="' + COLORS.ink + '">' + label + '</text>');
-      out.push('<rect x="' + x0 + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="6" fill="' + color + '"/>');
+    function bar(label, sub, value, y, color, grad) {
+      var h = 32, cy = y + h / 2;
+      var xe = x(value), w = Math.max(4, xe - x0);
+      out.push('<text x="' + (x0 - 12) + '" y="' + (cy - 1) + '" text-anchor="end" font-size="13" font-weight="600" fill="' + COLORS.ink + '">' + label + '</text>');
+      out.push('<text x="' + (x0 - 12) + '" y="' + (cy + 14) + '" text-anchor="end" font-size="11.5" fill="' + COLORS.ink2 + '">' + sub + '</text>');
+      out.push('<rect x="' + x0 + '" y="' + y + '" width="' + (xEndMax - x0) + '" height="' + h + '" rx="5" fill="#f4f6f9"/>');
+      out.push('<rect x="' + x0 + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + h + '" rx="5" fill="url(#' + grad + ')"/>');
       var val = fmtMs(value);
-      if (x1 > plotR - 86) {
-        out.push('<text x="' + (x1 - 12) + '" y="' + (cy + 5) + '" text-anchor="end" font-size="14" font-weight="700" fill="#ffffff">' + val + '</text>');
+      if (xe > xEndMax - 86) {
+        out.push('<text x="' + (xe - 12) + '" y="' + (cy + 5) + '" text-anchor="end" font-size="14" font-weight="700" fill="#ffffff">' + val + '</text>');
       } else {
-        out.push('<text x="' + (x1 + 10) + '" y="' + (cy + 5) + '" font-size="14" font-weight="700" fill="' + COLORS.ink + '">' + val + '</text>');
+        out.push('<text x="' + (xe + 10) + '" y="' + (cy + 5) + '" font-size="14" font-weight="700" fill="' + COLORS.ink + '">' + val + '</text>');
       }
     }
-    bar('Fork-and-commit', fork, 78, COLORS.fork);
-    bar('Wait for reply', serial, 150, COLORS.serial);
+    bar('Fork-and-commit', lateText(forkLate), fork, 4, COLORS.fork, 'latBarFork');
+    bar('等待回复', lateText(serialLate), serial, 52, COLORS.serial, 'latBarWait');
 
-    out.push('<text x="' + plotL + '" y="' + (top - 12) + '" font-size="11.5" fill="' + COLORS.ink3 + '">peak frame delay (log scale)</text>');
     chart.innerHTML = out.join('');
-    chart.setAttribute('aria-label', 'At ' + LENGTHS[state.lenIdx] + ' reply tokens on ' + state.model + ', fork-and-commit has a peak frame delay of ' + fmtMs(fork) + ' with ' + lateText(forkLate) + '; waiting for the reply has ' + fmtMs(serial) + ' with ' + lateText(serialLate) + '.');
+    chart.setAttribute('aria-label', '在 ' + state.model + ' 模型、回复长度 ' + fmtInt(LENGTHS[state.lenIdx]) + ' 个 token 时，fork-and-commit 的峰值帧延迟为 ' + fmtMs(fork) + '，' + lateText(forkLate) + '；等待回复的峰值帧延迟为 ' + fmtMs(serial) + '，' + lateText(serialLate) + '。');
   }
 
   function renderFpsChart() {
     if (!fpsChart) return;
-    var W = 880, plotL = 56, plotR = 752, top = 24, bottom = 232;
+    var plotL = 52, plotR = 806, top = 16, bottom = 186;
     function y(v) { return bottom - (v / 100) * (bottom - top); }
     function x(i) { return plotL + (i / (FPS.length - 1)) * (plotR - plotL); }
     var out = [];
-    [0, 25, 50, 75, 100].forEach(function (v) {
+    out.push('<defs><linearGradient id="latWaitFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5a742" stop-opacity="0.18"/><stop offset="1" stop-color="#f5a742" stop-opacity="0"/></linearGradient></defs>');
+    [25, 50, 75, 100].forEach(function (v) {
       var yy = y(v);
-      out.push('<line x1="' + plotL + '" y1="' + yy + '" x2="' + plotR + '" y2="' + yy + '" stroke="' + (v === 0 ? COLORS.axis : COLORS.grid) + '" stroke-width="' + (v === 0 ? '1.2' : '1') + '"/>');
-      out.push('<text x="' + (plotL - 10) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11.5" fill="' + COLORS.ink2 + '">' + v + '</text>');
+      out.push('<line x1="' + plotL + '" y1="' + yy + '" x2="' + plotR + '" y2="' + yy + '" stroke="' + COLORS.grid + '" stroke-width="1"/>');
     });
-    out.push('<line x1="' + plotL + '" y1="' + top + '" x2="' + plotL + '" y2="' + bottom + '" stroke="' + COLORS.axis + '" stroke-width="1.2"/>');
+    [0, 25, 50, 75, 100].forEach(function (v) {
+      out.push('<text x="' + (plotL - 10) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11.5" fill="' + COLORS.ink2 + '">' + v + '</text>');
+    });
+    out.push('<line x1="' + plotL + '" y1="' + bottom + '" x2="' + plotR + '" y2="' + bottom + '" stroke="' + COLORS.axis + '" stroke-width="1.2"/>');
     FPS.forEach(function (f, i) {
-      out.push('<text x="' + x(i) + '" y="252" text-anchor="middle" font-size="11.5" fill="' + COLORS.ink2 + '">' + f + '</text>');
+      out.push('<line x1="' + x(i) + '" y1="' + bottom + '" x2="' + x(i) + '" y2="' + (bottom + 4) + '" stroke="' + COLORS.axis + '" stroke-width="1"/>');
+      out.push('<text x="' + x(i) + '" y="' + (bottom + 21) + '" text-anchor="middle" font-size="11.5" fill="' + COLORS.ink2 + '">' + f + '</text>');
     });
-    out.push('<text x="' + ((plotL + plotR) / 2) + '" y="272" text-anchor="middle" font-size="11.5" fill="' + COLORS.ink2 + '">Input rate (fps), 128-token replies</text>');
-    out.push('<text x="' + plotL + '" y="' + (top - 10) + '" font-size="11.5" fill="' + COLORS.ink2 + '">late frames per reply</text>');
+    out.push('<text x="' + ((plotL + plotR) / 2) + '" y="' + (bottom + 41) + '" text-anchor="middle" font-size="12" fill="' + COLORS.ink2 + '">输入帧率（fps）</text>');
+    var midY = (top + bottom) / 2;
+    out.push('<text x="14" y="' + midY + '" text-anchor="middle" font-size="12" fill="' + COLORS.ink2 + '" transform="rotate(-90 14 ' + midY + ')">迟到帧数 / 回复</text>');
 
     var series = [
-      { key: '4B', mode: 'serial', name: '4B wait for reply', color: COLORS.wait4, vals: FPS_LATE['4B'].serial },
-      { key: '9B', mode: 'serial', name: '9B wait for reply', color: COLORS.wait9, vals: FPS_LATE['9B'].serial },
-      { key: '4B', mode: 'fork', name: '4B fork-and-commit', color: COLORS.fork4, vals: FPS_LATE['4B'].fork },
-      { key: '9B', mode: 'fork', name: '9B fork-and-commit', color: COLORS.fork9, vals: FPS_LATE['9B'].fork }
+      { name: '4B 等待回复', color: COLORS.wait4, label: '#c26a00', width: 2.2, r: 3.2, vals: FPS_LATE['4B'].serial, fill: null },
+      { name: '9B 等待回复', color: COLORS.wait9, label: '#b35f00', width: 2.2, r: 3.2, vals: FPS_LATE['9B'].serial, fill: 'latWaitFill' },
+      { name: '4B fork-and-commit', color: COLORS.fork4, label: '#2f7fd6', width: 4.4, r: 4.4, vals: FPS_LATE['4B'].fork, fill: null },
+      { name: '9B fork-and-commit', color: COLORS.fork9, label: '#0b63ce', width: 2.2, r: 2.6, vals: FPS_LATE['9B'].fork, fill: null }
     ];
     series.forEach(function (s) {
-      var d = s.vals.map(function (v, i) { return (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); }).join(' ');
-      out.push('<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>');
+      var pts = s.vals.map(function (v, i) { return x(i).toFixed(1) + ' ' + y(v).toFixed(1); });
+      if (s.fill) {
+        out.push('<path d="M' + pts.join(' L') + ' L' + plotR.toFixed(1) + ' ' + bottom + ' L' + plotL.toFixed(1) + ' ' + bottom + ' Z" fill="url(#' + s.fill + ')"/>');
+      }
+      out.push('<path d="M' + pts.join(' L') + '" fill="none" stroke="' + s.color + '" stroke-width="' + s.width + '" stroke-linejoin="round" stroke-linecap="round"/>');
       var last = s.vals.length - 1;
-      out.push('<text x="' + (x(last) + 10) + '" y="' + (y(s.vals[last]) + 4) + '" font-size="12" font-weight="700" fill="' + s.color + '">' + s.vals[last] + '</text>');
+      out.push('<text x="' + (x(last) + 9) + '" y="' + (y(s.vals[last]) + 4) + '" font-size="12.5" font-weight="700" fill="' + s.label + '">' + s.vals[last] + '</text>');
       s.vals.forEach(function (v, i) {
-        out.push('<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="3.6" fill="' + s.color + '" stroke="#ffffff" stroke-width="1.4"><title>' + s.name + ' at ' + FPS[i] + ' fps: ' + lateText(v) + ' per 128-token reply</title></circle>');
+        out.push('<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="' + s.r + '" fill="' + s.color + '" stroke="#ffffff" stroke-width="1.5"><title>' + s.name + '，' + FPS[i] + ' fps：' + lateText(v) + '（每次 128-token 回复）</title></circle>');
       });
     });
     fpsChart.innerHTML = out.join('');
@@ -210,7 +217,7 @@
       var done = function (ok) {
         var old = btn.getAttribute('data-label') || btn.textContent;
         btn.setAttribute('data-label', old);
-        btn.textContent = ok ? 'Copied' : 'Select & copy';
+        btn.textContent = ok ? '已复制' : '请手动复制';
         btn.classList.toggle('is-copied', ok);
         window.setTimeout(function () { btn.textContent = old; btn.classList.remove('is-copied'); }, 1500);
       };

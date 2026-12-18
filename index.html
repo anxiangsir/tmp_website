@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="format-detection" content="telephone=no" />
-  <title>LLaVA-OneVision-2.5 | Codec-Native Full-Frame-Rate Streaming Intelligence</title>
-  <meta name="description" content="Video is not a stack of sampled frames. A visual explainer of LLaVA-OneVision-2.5 (OV2.5): Adaptive Peak-Canvas, fork-and-commit duplex streaming and one set of 4B/9B weights for offline and live 30 fps video." />
+  <title>LLaVA-OneVision-2.5 | 编解码原生、全帧率流式智能</title>
+  <meta name="description" content="视频不是一叠采样帧。本文以可视化方式解读 LLaVA-OneVision-2.5（OV2.5）：Adaptive Peak-Canvas、fork-and-commit 双工流式，以及一套同时覆盖离线与 30 fps 实时视频的 4B/9B 权重。" />
   <meta name="robots" content="index,follow,max-image-preview:large" />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="LLaVA-OneVision-2.5: Codec-Native Full-Frame-Rate Streaming Intelligence" />
-  <meta property="og:description" content="Video is not a stack of sampled frames. LLaVA-OneVision-2.5 gives video a native representation: full-frame-rate codec perception and answering that never pauses watching." />
+  <meta property="og:title" content="LLaVA-OneVision-2.5：编解码原生、全帧率流式智能" />
+  <meta property="og:description" content="视频不是一叠采样帧。LLaVA-OneVision-2.5 赋予视频原生表征：全帧率 codec 感知，以及在回答时从不停止观看的流式响应。" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
@@ -19,10 +19,12 @@
   <script defer src="assets/vendor/three/three.min.js"></script>
   <script defer src="pareto-data.js"></script>
   <script defer src="pareto.js"></script>
+  <script defer src="apc.js"></script>
+  <script defer src="stream.js"></script>
   <script defer src="main.js"></script>
 </head>
 <body id="top">
-  <a class="skip" href="#abstract">Skip to content</a>
+  <a class="skip" href="#motivation">跳到正文</a>
 
   <header class="site-header">
     <div class="site-header-inner">
@@ -36,357 +38,271 @@
     <header class="hero">
       <a class="crumb" href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
-        <span>Research</span>
+        <span>研究</span>
       </a>
-      <h1 class="hero-title">LLaVA-OneVision-2.5: Towards <span class="nowrap">Codec-Native</span> <span class="nowrap">Full-Frame-Rate</span> Streaming Intelligence</h1>
-      <p class="hero-authors"><span class="author-me">LLaVA-OneVision community</span> · <a href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a> · Technical report · December 16, 2026</p>
-      <p class="hero-deck"><strong>Video is not a stack of sampled frames.</strong> It is a continuous, spatially complete stream where motion and events unfold in time. LLaVA-OneVision-2.5 gives video a native representation: one set of 4B and 9B weights that reads every frame at up to 30 fps, keeps the whole scene in view, and answers while it keeps watching.</p>
+      <h1 class="hero-title">LLaVA-OneVision-2.5：迈向<span class="nowrap">编解码原生</span>、<span class="nowrap">全帧率</span>的流式智能</h1>
+      <p class="hero-authors"><span class="author-me">LLaVA-OneVision 社区</span> · <a href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a> · 技术报告 · 2026 年 12 月 16 日</p>
+      <p class="hero-deck">高帧率视觉感知对 computer-use agents 与具身智能至关重要。例如，GPT-6.3 Astra 已经能够直接从视频中感知运动，并以更高帧率回看关键时刻；这要求模型既能高效编码密集的视觉输入，又能在生成回复时保持连续感知。为此，我们提出 <strong>LLaVA-OneVision-2.5（OV2.5）</strong>——一个多模态模型家族，以同一套权重统一离线与流式视频理解，并借助编解码原生 token 化支持最高 30 fps 的全帧率流式输入。</p>
       <div class="paper-actions">
-        <a class="pa-primary" href="assets/paper.pdf" target="_blank" rel="noopener noreferrer">Paper <span class="pa-meta">PDF · 21 pages</span></a>
+        <a class="pa-primary" href="assets/paper.pdf" target="_blank" rel="noopener noreferrer">论文 <span class="pa-meta">PDF · 21 页</span></a>
         <span class="pa-sep" aria-hidden="true"></span>
-        <span class="pa-label">Resources</span>
-        <a class="pa-ghost" href="https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-2.5-Streaming-Data" target="_blank" rel="noopener noreferrer">Streaming Data</a>
+        <span class="pa-label">资源</span>
+        <a class="pa-ghost" href="https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-2.5-Streaming-Data" target="_blank" rel="noopener noreferrer">流式数据</a>
         <a class="pa-ghost" href="https://github.com/EvolvingLMMs-Lab/OneVision-Encoder" target="_blank" rel="noopener noreferrer">OneVision Encoder</a>
         <a class="pa-ghost" href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a>
       </div>
     </header>
 
+    <!-- ── 01 Motivation ────────────────────────────────────────── -->
+    <section class="paper-section" id="motivation">
+      <p class="section-kicker">01 · 问题与动机</p>
+      <h2>为什么采样帧会误读视频</h2>
+      <div class="academic-copy">
+        <p>视频在时间上连续、空间完整，关键事件既可能发生在采样帧之间，也可能出现在画面安静的角落；均匀抽帧让视觉 token 随采样率线性增长，离线与实时场景都难以兼顾细节、长度与延迟。</p>
+        <p>为此，我们提出 <strong>LLaVA-OneVision-2.5（OV2.5）</strong>：一个多模态模型家族，以同一套权重统一离线与流式视频理解，最高以 30 fps 读取 codec 码流。核心是两项设计与一条训练准则：</p>
+        <ol class="contrib-list">
+          <li><strong>Adaptive Peak-Canvas（APC）。</strong>按码流编码代价分配时间窗口，在每个空间位置选取峰值帧的块，在固定 token 预算下实现完整覆盖。</li>
+          <li><strong>Fork-and-commit 双工推理。</strong>父流持续观看；触发后分叉出子解码器写出完整回答，再提交回记忆——作答不打断观看。</li>
+          <li><strong>分段平衡焦点损失（SBFL）。</strong>让离线问答与在线样本共享同一序列格式，以一套权重联合训练。</li>
+        </ol>
+      </div>
+
+    </section>
+
     <!-- ── Headline result: token efficiency (Figure 1) ──────────── -->
     <section class="paper-section" id="efficiency">
-      <h2>Right evidence, not more tokens</h2>
+      <p class="section-kicker">02 · 核心结果</p>
+      <h2>选对的证据，而不是堆更多 token</h2>
       <div class="academic-copy">
-        <p>A video representation should be judged by the evidence it puts in front of the model, not by how many frames it samples. The ten Pareto panels below make the difference concrete: on every benchmark OV2.5-9B reaches a higher peak score than Qwen3.5-9B, and its frontier sits far to the left. It matches Qwen3.5-9B's best score with 2.3× fewer tokens on LVBench and at least 24× fewer on QVHighlights — where its smallest tested budget, 1,055 tokens, already scores 60.1 mIoU against Qwen3.5-9B's best of 58.6 at 25,404 tokens. On Charades, raising Qwen3.5-9B's sampling rate from 8 to 24 fps grows its visual tokens from 37.9K to 85.6K per video while mIoU moves only from 49.1 to 49.8; OV2.5-9B exceeds that score with 3.6K tokens. More frames are not a better expression of the video. The gain comes from <em>which</em> visual evidence enters the context, not from how many tokens are spent on it.</p>
+        <p>基于 codec 码流中的运动与残差线索，OV2.5-9B 在下面十张面板的每个基准上都取得比 Qwen3.5-9B（均匀帧）更高的峰值分数，并且达到相同分数所需的视觉 token 少得多——结果全面占优。继续堆采样帧并不能换来相应的提升，关键在<em>选对证据</em>。</p>
       </div>
       <figure class="analysis-figure pareto-figure" id="pareto-figure">
         <div class="fig-frame pareto-frame">
           <div class="pareto-legend" aria-hidden="true">
-            <span><i class="pl-key pl-ov"><b></b></i>OV2.5-9B (codec)</span>
-            <span><i class="pl-key pl-qw"><b></b></i>Qwen3.5-9B (uniform frames)</span>
-            <span><i class="pl-key pl-gain"></i>Codec gain</span>
-            <span class="pareto-hint">Hover a point for its config, tokens and score</span>
+            <span><i class="pl-key pl-ov"><b></b></i>OV2.5-9B（codec）</span>
+            <span><i class="pl-key pl-qw"><b></b></i>Qwen3.5-9B（均匀帧）</span>
+            <span><i class="pl-key pl-gain"></i>Codec 增益</span>
+            <span class="pareto-hint">悬停查看数据点详情</span>
           </div>
-          <div class="lat-scroll scrollable" id="pareto-scroll" tabindex="0" role="region" aria-label="Token-efficiency Pareto panels">
+          <div class="lat-scroll scrollable" id="pareto-scroll" tabindex="0" role="region" aria-label="Token 效率帕累托面板">
             <div class="pareto-stage" id="pareto-stage">
-              <canvas id="pareto-canvas" role="img" aria-label="Ten Pareto panels of score versus mean visual tokens per video (log scale) for OV2.5-9B codec input and Qwen3.5-9B uniform frames. OV2.5-9B reaches a higher peak score on all ten benchmarks and matches Qwen3.5-9B's best score with 2.3 to 24.1 times fewer visual tokens. Exact values are listed in the data table below the figure."></canvas>
+              <canvas id="pareto-canvas" role="img" aria-label="十张帕累托面板，展示 OV2.5-9B codec 输入与 Qwen3.5-9B 均匀帧的分数与每段视频平均视觉 token 数（对数刻度）。OV2.5-9B 在全部十个基准上都取得更高的峰值分数，并以少 2.3 至 24.1 倍的视觉 token 追平 Qwen3.5-9B 的最佳分数。悬停数据点可查看配置、token 数与分数。"></canvas>
               <div class="pareto-tip" id="pareto-tip" role="status" hidden></div>
             </div>
           </div>
           <div class="lat-scroll pareto-fallback-wrap" id="pareto-fallback-wrap" hidden>
-            <img class="pareto-fallback" id="pareto-fallback" src="assets/figures/token-pareto.svg" width="1060" height="447" alt="Ten Pareto panels plotting score against mean visual tokens per video on a log scale for OV2.5-9B codec and Qwen3.5-9B uniform frames: FPS-Bench, VSTAT, MotionBench, ActivityNet, Charades, QVHighlights, LVBench, LongVideoBench, VideoEval-Pro and DIVE-Bench Edu." />
+            <img class="pareto-fallback" id="pareto-fallback" src="assets/figures/token-pareto.svg" width="1060" height="447" alt="十张帕累托面板，展示 OV2.5-9B codec 输入与 Qwen3.5-9B 均匀帧的每段视频平均视觉 token 数（对数刻度）与分数：FPS-Bench、VSTAT、MotionBench、ActivityNet、Charades、QVHighlights、LVBench、LongVideoBench、VideoEval-Pro 与 DIVE-Bench Edu。" />
           </div>
         </div>
-        <figcaption><strong>Figure 1.</strong> Score vs. mean visual tokens per video input (log scale) for OV2.5-9B (blue, codec) and Qwen3.5-9B (amber, uniform frames). Lines trace each model's Pareto frontier over its evaluated settings; dominated settings are omitted, and shading marks the codec gain between the frontiers. Each arrow starts at Qwen3.5-9B's peak score and points left to the smallest tested codec budget that matches or exceeds it; the dotted line rises to the codec score at that budget. Labels give the token-budget ratio (2.3× on LVBench to 24.1× on QVHighlights), with ≥ where even the smallest tested codec budget already suffices. <a class="fig-open" href="assets/figures/token-pareto.svg" target="_blank" rel="noopener">Paper version ↗</a></figcaption>
+        <figcaption><strong>图 1.</strong> OV2.5-9B（蓝，codec）与 Qwen3.5-9B（琥珀，均匀帧）的分数与每段视频平均视觉 token 数（对数刻度）。折线为帕累托前沿，阴影为 codec 增益；箭头从 Qwen3.5-9B 峰值指向能追平或超过它的最小 codec 预算，标签为 token 预算比值（≥ 表示最小预算已足够）。<a class="fig-open" href="assets/figures/token-pareto.svg" target="_blank" rel="noopener">论文原图 ↗</a></figcaption>
       </figure>
-      <details class="details-styled" id="pareto-data">
-        <summary>Figure 1 data: peak scores and matched token budgets</summary>
-        <div class="details-pad">
-          <div class="lov2-table-block">
-            <div class="lov2-table-caption"><span class="lov2-table-caption-label">Figure 1 data</span>Peak scores and matched token budgets for the 9B models, from the figure's released point list. “Matched budget” is the smallest tested OV2.5-9B budget reaching Qwen3.5-9B's best score; “Codec score” is OV2.5-9B's score at that budget; “Ratio” is Qwen's best token count divided by that budget, with ≥ where the matched budget is the smallest tested. OV2.5 columns are shaded and blue values mark its higher peak score.</div>
-            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="Token efficiency data behind Figure 1">
-              <table class="lov2-table lov2-table-dense lov2-table-sticky" aria-label="Peak scores and matched token budgets on ten benchmarks">
-                <thead>
-                  <tr><th>Benchmark</th><th class="col-hi">OV2.5 peak</th><th class="col-hi">OV2.5 tokens</th><th>Qwen best</th><th>Qwen tokens</th><th class="col-hi">Matched budget</th><th class="col-hi">Codec score</th><th>Ratio</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>(a) FPS-Bench</td><td class="col-hi best">33.2</td><td class="col-hi">17,640</td><td>29.6</td><td>17,530</td><td class="col-hi">1,470</td><td class="col-hi">30.25</td><td class="gain">≥11.9×</td></tr>
-                  <tr><td>(b) VSTAT</td><td class="col-hi best">37.8</td><td class="col-hi">3,617</td><td>36.4</td><td>27,622</td><td class="col-hi">1,206</td><td class="col-hi">36.47</td><td class="gain">22.9×</td></tr>
-                  <tr><td>(c) MotionBench</td><td class="col-hi best">66.4</td><td class="col-hi">3,046</td><td>64.5</td><td>4,785</td><td class="col-hi">896</td><td class="col-hi">64.71</td><td class="gain">5.3×</td></tr>
-                  <tr><td>(d) ActivityNet</td><td class="col-hi best">61.7</td><td class="col-hi">60,903</td><td>51.5</td><td>86,955</td><td class="col-hi">7,613</td><td class="col-hi">58.07</td><td class="gain">≥11.4×</td></tr>
-                  <tr><td>(e) Charades</td><td class="col-hi best">60.5</td><td class="col-hi">100,655</td><td>49.8</td><td>85,556</td><td class="col-hi">3,648</td><td class="col-hi">58.29</td><td class="gain">≥23.5×</td></tr>
-                  <tr><td>(f) QVHighlights</td><td class="col-hi best">71.3</td><td class="col-hi">25,320</td><td>58.6</td><td>25,404</td><td class="col-hi">1,055</td><td class="col-hi">60.14</td><td class="gain">≥24.1×</td></tr>
-                  <tr><td>(g) LVBench</td><td class="col-hi best">64.3</td><td class="col-hi">138,669</td><td>61.5</td><td>141,000</td><td class="col-hi">61,642</td><td class="col-hi">61.59</td><td class="gain">2.3×</td></tr>
-                  <tr><td>(h) LongVideoBench</td><td class="col-hi best">71.7</td><td class="col-hi">46,119</td><td>67.8</td><td>50,341</td><td class="col-hi">11,530</td><td class="col-hi">69.11</td><td class="gain">≥4.4×</td></tr>
-                  <tr><td>(i) VideoEval-Pro</td><td class="col-hi best">66.6</td><td class="col-hi">69,301</td><td>62.5</td><td>92,189</td><td class="col-hi">36,944</td><td class="col-hi">64.00</td><td class="gain">2.5×</td></tr>
-                  <tr><td>(j) DIVE (Edu)</td><td class="col-hi best">21.4</td><td class="col-hi">80,374</td><td>14.9</td><td>81,737</td><td class="col-hi">13,396</td><td class="col-hi">16.56</td><td class="gain">6.1×</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </details>
-    </section>
-
-    <!-- ── Abstract ─────────────────────────────────────────────── -->
-    <section class="paper-section" id="abstract">
-      <h2>What video asks of a model</h2>
-      <div class="academic-copy">
-        <p>A video is continuous in time, dense in motion, and spatially complete: events happen between sampled frames, in quiet corners of the scene, and while a reply is already being written. Most open-weight vision-language models answer this with uniform frame sampling: visual tokens grow linearly with the sampling rate, so offline models trade temporal detail against clip length, and live assistants settle for 1–4 fps. <strong>LLaVA-OneVision-2.5 (OV2.5)</strong> is a family of 4B and 9B models, built on <a href="https://github.com/EvolvingLMMs-Lab/OneVision-Encoder" target="_blank" rel="noopener noreferrer">OneVision-Encoder</a> and Qwen3.5, that gives video a native representation with one set of weights and a shared block-aligned visual interface. It reads live codec streams at up to 30 fps.</p>
-        <p><strong>Adaptive Peak-Canvas (APC)</strong> turns a canvas into a spatiotemporal mosaic: every spatial location keeps the block from its peak-cost frame in the window, chosen by coding costs from the video bitstream, under an exact token budget with full spatial coverage. During streaming, <strong>fork-and-commit</strong> lets a parent stream keep ingesting frames while a forked child decoder writes a complete reply from a frozen KV snapshot; the reply is then committed back as memory. <strong>Segment-Balanced Focal Loss (SBFL)</strong> handles the timing imbalance between silence and response. Across 24 offline video benchmarks, OV2.5-9B beats Qwen3.5-9B on 22, using 2.3–24.1× fewer visual tokens at matched accuracy on ten of them; on OVO-Bench it reaches 72.0 overall, ahead of MOSS-VL-11B (70.2).</p>
-      </div>
-    </section>
-
-    <!-- ── Introduction ─────────────────────────────────────────── -->
-    <section class="paper-section" id="introduction">
-      <h2>Why sampled frames misread video</h2>
-      <div class="academic-copy">
-        <p>Codec-aligned tokenization already showed that motion vectors and residual bits can pick what matters under a fixed budget: OneVision-Encoder does it inside the vision encoder, and LLaVA-OneVision-2 (OV2.0) brings I/P canvases to a vision-language model. Yet taking the step to one model that is strong offline and causal online exposes two interrelated gaps — one in how video is represented, one in how a streaming model executes and learns.</p>
-      </div>
-      <div class="problem-list">
-        <div>
-          <strong>1. Representation — the wrong picture of the moment</strong>
-          <p>OV2.0's <em>Readiness</em> policy thresholds coding cost over the whole clip and ranks blocks group-wide. Canvas counts drift from video to video, streaming cannot be causal, and recurring motion hotspots crowd out quieter regions — leaving spatial blind spots. Fixed-group or non-causal alternatives still fail to deliver exact budgets, full coverage and causal full-frame-rate streams together.</p>
-        </div>
-        <div>
-          <strong>2. Execution and training — answering pauses the stream</strong>
-          <p>Streaming models keep separate weights (MOSS-VL), bolt a trigger onto a frozen LLM (Mage-VL), or stop ingesting frames while decoding; others fragment replies across time steps, breaking complete-answer supervision and blocking joint training with offline QA. The same asymmetry returns in training: most steps are easy silences and only a few are triggers.</p>
-        </div>
-      </div>
-      <div class="academic-copy">
-        <p>OV2.5 closes both gaps with two designs and one training rule:</p>
-        <ol class="contrib-list">
-          <li><strong>Adaptive Peak-Canvas (APC).</strong> A video-native tokenization operator: a canvas is no longer one frame but a spatiotemporal mosaic. Under an exact budget of \(C\) canvases, \(I\) uniform I-anchors and \(m_i\) bit-cost-adaptive P-windows select, at every spatial location, the block from its peak-cost frame — full \(Q/Q\) coverage, true source coordinates for 3D/M-RoPE, and zero lookahead online as one I-anchor and one P-canvas per second.</li>
-          <li><strong>Fork-and-commit duplex inference.</strong> A persistent parent stream keeps watching and decides when to respond. On \(\langle R\rangle\), a child decoder inherits the parent's KV and recurrent states at the frozen snapshot \(S_t\), generates a complete answer with the same weights \(\theta\), and commits it verbatim back to memory while the parent never stops.</li>
-          <li><strong>Segment-Balanced Focal Loss (SBFL).</strong> Offline QA samples and online response-ended samples share one sequence format. SBFL rebalances \(\langle s\rangle/\langle R\rangle\) control tokens per active segment, so no auxiliary trigger module or separate streaming weights are needed.</li>
-          <li><strong>Streaming data release.</strong> <a href="https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-2.5-Streaming-Data" target="_blank" rel="noopener noreferrer">LLaVA-OneVision-2.5-Streaming-Data</a> provides 391.5K question–answer pairs from 95K full-length videos (12.6K hours), with timestamps for both the question and the answer.</li>
-        </ol>
-      </div>
-
-      <details class="details-styled" id="related-work">
-        <summary>How OV2.5 relates to prior work</summary>
-        <div class="details-pad">
-          <div class="related-list">
-            <div>
-              <strong>Codec-native tokenization</strong>
-              <p>OneVision-Encoder selects codec-guided patches at the encoder level; OV2.0 introduces I/P canvases; Mage-VL packs fixed-group canvases; CoVisco passes abstract tokens across segments.</p>
-              <p>APC differs by separating temporal allocation from spatial selection, so budgets are exact, coverage is \(Q/Q\), and the same operator runs causally once per second.</p>
-            </div>
-            <div>
-              <strong>Streaming video assistants</strong>
-              <p>VideoLLM-online, JoyAI-VL and VideoChat3 learn when to respond from causal streams at 1–4 fps; Mage-VL and BLIP-Live-Jev add dedicated trigger components beside the answer generator.</p>
-              <p>OV2.5 keeps a single model with no auxiliary trigger and inspects every frame in a second through the codec.</p>
-            </div>
-            <div>
-              <strong>Duplex execution</strong>
-              <p>MOSS-VL routes newly arriving frames through cross-attention with dedicated streaming weights. UniVIA introduces fork-and-commit so an answer can be generated while the video stream continues.</p>
-              <p>OV2.5 pairs that execution pattern with a unified sequence format and SBFL, so offline and online data train the same weights.</p>
-            </div>
-          </div>
-        </div>
-      </details>
     </section>
 
     <!-- ── Method 1: APC ────────────────────────────────────────── -->
     <section class="paper-section" id="apc">
-      <h2>Adaptive Peak-Canvas: video as a spatiotemporal mosaic</h2>
+      <p class="section-kicker">03 · 方法一 · 表征</p>
+      <h2>Adaptive Peak-Canvas：把视频看作时空马赛克</h2>
+      <figure class="analysis-figure apc-figure" id="apc-figure">
+        <noscript>
+          <div class="fig-frame scrollable">
+            <img src="assets/figures/apc-overview.svg" width="1008" height="660" loading="lazy" alt="APC 为接近、起跳、落地三个阶段分别分配 0、3、1 个时间窗口。每个窗口内，各位置选取得分最高的图块，再按时间、行、列打包成一张 P-canvas。" />
+          </div>
+        </noscript>
+        <figcaption><strong>图 2.</strong> APC 为起跳段分配更多时间窗口。在起跳段的第一个窗口中，同样选取 12 个图块，全局 Top-\(K\) 只覆盖 7 个位置，APC 覆盖全部 12 个。<a class="fig-open" href="assets/figures/apc-overview.svg" target="_blank" rel="noopener">论文原图 ↗</a></figcaption>
+      </figure>
       <div class="academic-copy">
-        <p>What should a visual token of a video represent? For APC, a canvas is no longer one frame sampled from a clip but a <strong>spatiotemporal mosaic</strong>. Every canvas keeps the token geometry of a single RGB frame: an <strong>I-canvas</strong> is a full anchor frame, while a <strong>P-canvas</strong> gathers RGB blocks from different frames and packs them into one frame's slots. A \(720 \times 384\) frame is a grid of \(16 \times 16\)-pixel patches grouped into \(3 \times 3\)-patch blocks (48 × 48 pixels): \(Q = 15 \times 8 = 120\) blocks, each merged by the projector into one visual token, so a full-canvas P-canvas costs exactly \(N_v = Q\) tokens. APC decides which source frame each block comes from.</p>
+        <p>对 APC 来说，canvas 不再是一帧，而是由不同帧的块拼成的<strong>时空马赛克</strong>：<strong>I-canvas</strong> 保留整帧锚点图像，<strong>P-canvas</strong> 把不同帧的 RGB 块打包进单帧槽位。每 \(3 \times 3\) 个 \(16 \times 16\) patch 组成一个块，经 projector 变成一个视觉 token，因此一张 P-canvas 的代价恒为 \(N_v = Q\) 个 token。APC 要决定的是每个块来自哪一源帧。</p>
       </div>
 
-      <h3>1. Coding cost from the decoder, not optical flow</h3>
-      <p>For each candidate frame \(t\), APC sums decoder bits — motion vectors plus residuals, aligned to the preprocessed RGB grid — within every \(16 \times 16\) patch \(p\) to obtain \(x_{t,p} \ge 0\). It compresses each value with \(\log(1 + x_{t,p})\), normalizes by the frame's 99th percentile, clips to \([0, 1]\), and max-pools over each \(3 \times 3\)-patch block \(q\) to obtain the block bit-cost \(b_{t,q} \in [0, 1]\).</p>
+      <h3>1. 编码代价来自解码器，而不是光流</h3>
+      <p>APC 把每帧的运动矢量与残差累加到 \(16 \times 16\) patch，经 \(\log(1+x)\) 压缩、按帧的 99 分位归一化，再做 \(3 \times 3\) 最大池化，得到块编码代价 \(b_{t,q} \in [0,1]\)。</p>
 
-      <h3>2. Adaptive temporal allocation</h3>
-      <p>Given a clip, a target budget of \(C\) canvases and \(I\) anchors (\(I \le C\)), APC samples candidate frames, splits them into \(I\) contiguous segments \(\mathcal{T}_1, \dots, \mathcal{T}_I\) of nearly equal length, and keeps each segment's leading frame as an I-anchor. The motion demand of segment \(i\) is its summed block cost \(w_i = \sum_{t \in \mathcal{T}_i} \sum_{q=1}^{Q} b_{t,q}\). Each remaining P-canvas is assigned greedily to the eligible segment with the largest diminishing-returns priority:</p>
+      <h3>2. 自适应时间分配</h3>
+      <p>APC 把候选帧切成 \(I\) 个等长连续段，每段首帧作为 I-anchor；第 \(i\) 段的运动需求为块代价之和 \(w_i\)，剩余 \(C-I\) 张 P-canvas 按收益递减的贪心优先级分配：</p>
       <div class="eq-block">
         <div class="eq-display">
           <div class="eq-math">\[ \operatorname{priority}(i) = \frac{w_i}{\,m_i - m_{\min} + 1\,} \]</div>
           <div class="eq-num">(1)</div>
         </div>
       </div>
-      <p>with \(m_{\min} = 0\) and \(m_{\max} = 7\) offline, until \(\sum_i m_i = C - I\). Segments with \(m_i > 0\) split their non-anchor frames into \(m_i\) contiguous P-windows, one P-canvas each; a segment with \(m_i = 0\) keeps only its I-anchor. The realized budget is exact: \(C = I + \sum_i m_i\), with temporal resolution concentrated on the high-activity intervals.</p>
+      <p>离线时 \(m_{\min}=0\)、\(m_{\max}=7\)。分到 \(m_i>0\) 的段把非锚点帧切成 \(m_i\) 个连续 P-window，各生成一张 P-canvas；\(m_i=0\) 的段只保留 I-anchor。预算精确满足 \(C = I + \sum_i m_i\)。</p>
 
-      <h3>3. Peak selection at every spatial location</h3>
-      <p>Inside each P-window \(\mathcal{W}\), block costs are rescaled by the window's 1st and 99th percentiles and clipped to \([0, 1]\), giving window-normalized scores \(s_{t,q}\). Instead of ranking \((t, q)\) pairs jointly across the window — which lets one busy region take slot after slot — APC assigns every spatial location \(q\) its single peak-scoring source frame:</p>
+      <h3>3. 每个空间位置都取峰值帧</h3>
+      <p>每个 P-window 内，块代价按该 window 的 1/99 分位归一化为 \(s_{t,q}\)，然后为每个空间位置 \(q\) 选取其峰值来源帧：</p>
       <div class="eq-block">
         <div class="eq-display">
           <div class="eq-math">\[ t_q^{\star} = \operatorname*{arg\,max}_{t \in \mathcal{W}} \, s_{t,q}, \qquad \forall\, q \in \{1, \dots, Q\} \]</div>
           <div class="eq-num">(2)</div>
         </div>
       </div>
-      <p>With \(K = Q\), every location is kept, from the frame where its block cost the most bits, so coverage is \(Q/Q\) no matter how motion is distributed across the scene. For sparse sub-canvas budgets \(K &lt; Q\), an exponentially discounted score \(a_{t,q} = \lambda a_{t-1,q} + s_{t,q}\) (\(\lambda = 0.85\)) picks the top locations as seeds, expands them to immediate spatial neighbours, and fills remaining slots by final score — still drawing every chosen block from its peak frame \(t_q^{\star}\).</p>
+      <p>当 \(K=Q\) 时覆盖恒为 \(Q/Q\)；当 \(K&lt;Q\) 时，用指数衰减分数 \(a_{t,q}=\lambda a_{t-1,q}+s_{t,q}\)（\(\lambda=0.85\)）选种子并扩展到邻近位置，再按分数填满槽位，块仍取自各自的峰值帧 \(t_q^{\star}\)。</p>
 
-      <h3>4. Packing with true coordinates</h3>
-      <p>Selected blocks are sorted lexicographically by \((t_q^{\star}, r_q, c_q)\) and written row-major into the P-canvas, preserving each block's internal \(3 \times 3\) patch layout. Every patch carries its true source coordinates \((t_{\mathrm{src}}, r_p, c_p)\): OneVision ViT applies 3D RoPE to those coordinates rather than to canvas slots. After \(3 \times 3\) merging, Qwen3.5 applies M-RoPE with the source block coordinates \((r_q, c_q)\) and a densely re-indexed chronological frame index; wall-clock seconds enter through short text prompts. Because assembly only reads frames inside a bounded window, the same operator serves offline clips and live streams — online it is simply \(I = 1, m = 1\) per second over all \(F\) arriving frames (24 or 30 fps), emitting one I-anchor and one P-canvas for a constant \(2N_v\) tokens per second and zero future lookahead.</p>
-
-      <figure class="analysis-figure" id="apc-figure">
-        <div class="fig-frame scrollable" style="--fig-min: 720px">
-          <img src="assets/figures/apc-overview.svg" width="1008" height="660" loading="lazy" alt="Adaptive Peak-Canvas overview: adaptive temporal allocation of 3 I-anchors and 4 P-canvases across approach, jump and landing segments; per-window peak selection covering 12 of 12 locations; and packing selected blocks into a P-canvas." />
-        </div>
-        <figcaption><strong>Figure 2.</strong> Adaptive Peak-Canvas. (1) Bit-cost demand allocates three P-windows to the jump segment, one to landing and none to approach, meeting the seven-canvas budget with 3 I-anchors + 4 P-canvases where Readiness uses only 5/7. (2) Inside window \(W_{2,1}\), every source-grid location keeps the frame where its block cost peaks: APC covers 12/12 locations, global Top-\(K\) 7/12. (3) Blocks are sorted by \((t_q^{\star}, r_q, c_q)\) and packed into one P-canvas; source location 5 at \(t_2\) becomes canvas slot 7. <a class="fig-open" href="assets/figures/apc-overview.svg" target="_blank" rel="noopener">Open figure ↗</a></figcaption>
-      </figure>
-
-      <details class="details-styled" id="policies">
-        <summary>How APC compares with uniform frames and OV2.0 Readiness</summary>
-        <div class="details-pad">
-          <div class="lov2-table-block">
-            <div class="lov2-table-caption"><span class="lov2-table-caption-label">Table 1</span>Video input tokenization policies under a nominal budget of \(C\) canvases (\(C N_v\) visual tokens). The Adaptive Peak-Canvas row is shaded.</div>
-            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="Video input tokenization policies compared">
-              <table class="lov2-table lov2-table-text" aria-label="Video input tokenization policies compared">
-                <colgroup><col style="width: 19%"><col style="width: 18%"><col style="width: 24%"><col style="width: 16%"><col style="width: 23%"></colgroup>
-                <thead>
-                  <tr><th>Policy</th><th>Temporal partitioning</th><th>Spatial coverage per canvas</th><th>Realized budget</th><th>Causal online mode</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>Uniform frames</td><td>Equal-stride full RGB frames</td><td>Complete frame at a single \(t\)</td><td>Exact (\(C\))</td><td>Low-rate sampling (1–4 fps)</td></tr>
-                  <tr><td>Readiness (OV2.0)</td><td>Greedy thresholded variable groups</td><td>Group-wide Top-\(K\); hotspot duplicates and blind spots</td><td>Variable (\(\le C\); often under-used)</td><td>Non-causal threshold; variable delay</td></tr>
-                  <tr class="row-hi"><td>Adaptive Peak-Canvas (OV2.5)</td><td>\(I\) uniform segments; \(m_i\) adaptive sub-windows</td><td>Complete \(Q/Q\) grid, with peak frame \(t_q^{\star}\) per block</td><td>Exact (\(C\))</td><td>Fixed-cadence bounded windows (full FPS)</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </details>
+      <h3>4. 用真实坐标打包</h3>
+      <p>选中的块按 \((t_q^{\star}, r_q, c_q)\) 排序打包进 P-canvas。ViT 以真实源坐标施加 3D RoPE，LLM 以源块坐标与重排帧索引施加 M-RoPE，墙钟秒数由文本提示给出。同一算子也适用于实时流：在线时每秒取 \(I=1, m=1\)，以恒定 \(2N_v\) token/s 输出一张 I-anchor 与一张 P-canvas，零前瞻。</p>
     </section>
 
     <!-- ── Method 2: Duplex streaming ───────────────────────────── -->
     <section class="paper-section" id="duplex">
-      <h2>Watching is not a phase before answering</h2>
+      <p class="section-kicker">04 · 方法二 · 执行与训练</p>
+      <h2>Fork-and-commit：观看不是回答之前的一个阶段</h2>
       <div class="academic-copy">
-        <p>If video is a continuous stream, answering cannot be a phase that pauses perception. Ask the 9B model for 2,048 tokens while a new frame arrives every second: writing takes about 27 seconds, and if incoming frames queue behind the reply the worst frame waits 25.2 seconds. OV2.5 separates perception from generation inside one model instead.</p>
+        <p>如果视频是连续的流，回答就不应让感知暂停。让 9B 模型生成 2,048 个 token、同时每秒都有新帧到达：写完约需 27 秒；若新帧在回复后排队，最坏要等 25.2 秒。OV2.5 在同一个模型内部把感知与生成分开。</p>
       </div>
 
-      <h3>One second, two canvases, one control token</h3>
-      <p>A live stream advances in one-second steps. At step \(t\) the codec takes all \(F\) arriving frames of that second (\(F = 24\) in our experiments) and emits an I-anchor \(I_t\) from the first frame plus a P-canvas \(P_t\) built from frames \(2, \dots, F\) with the same peak-selection rule as above. Every frame is inspected, the cost stays fixed at \(2N_v\) visual tokens per second regardless of \(F\), and nothing looks ahead. After prefilling \(I_t\) and \(P_t\), the parent stream — whose context \(H_t\) holds all canvases, queries and committed answers so far — predicts a single control token:</p>
+      <h3>一秒、两张 canvas、一个控制 token</h3>
+      <p>实时流以一秒为一步。在第 \(t\) 步，codec 取走这一秒到达的全部 \(F\) 帧（实验中 \(F = 24\)），从首帧生成 I-anchor \(I_t\)，并用峰值选择规则从第 \(2, \dots, F\) 帧构建 P-canvas \(P_t\)。每帧都被检视，代价恒为每秒 \(2N_v\) 个视觉 token，与 \(F\) 无关，且不做任何前瞻。预填充 \(I_t\)、\(P_t\) 后，父流——上下文 \(H_t\) 包含此前的 canvas、问题与已提交回答——预测一个控制 token：</p>
       <div class="eq-block">
         <div class="eq-display">
           <div class="eq-math">\[ d_t \sim p_\theta(d \mid H_t), \qquad d_t \in \{\langle s\rangle, \langle R\rangle\} \]</div>
           <div class="eq-num">(3)</div>
         </div>
       </div>
-      <p>where \(\langle s\rangle\) means stay silent and \(\langle R\rangle\) triggers a reply.</p>
+      <p>其中 \(\langle s\rangle\) 表示静默，\(\langle R\rangle\) 触发回复。</p>
 
-      <h3>Fork, answer, commit</h3>
-      <p>On \(\langle s\rangle\) the parent simply moves to the next second. On \(\langle R\rangle\) it freezes the snapshot \(S_t = H_t \oplus \langle R\rangle\) and forks a child decoder that inherits the cached KV and recurrent states of \(S_t\), so no history is re-encoded. The child shares the parent's weights \(\theta\) and writes a complete answer token by token,</p>
+      <h3>分叉、作答、提交</h3>
+      <p>收到 \(\langle s\rangle\) 进入下一秒；收到 \(\langle R\rangle\) 则冻结快照 \(S_t = H_t \oplus \langle R\rangle\)，并分叉出子解码器，继承 \(S_t\) 的 KV 与循环状态，无需重新编码历史。子解码器共享权重 \(\theta\)，逐个 token 写出完整回答：</p>
       <div class="eq-block">
         <div class="eq-display">
           <div class="eq-math">\[ a_j \sim p_\theta(a \mid S_t, a_{&lt;j}) \]</div>
           <div class="eq-num">(4)</div>
         </div>
       </div>
-      <p>while the parent keeps prefilling the next seconds of video. When the child finishes, its answer is appended verbatim to the parent context as a memory block \(M\), inserted in completion order just before the next step's canvases. Later decisions and replies can read it; a reply already in progress is never rewritten. This is the fork-and-commit duplex pattern shared with UniVIA, here with both roles played by one model.</p>
+      <p>同时父流继续预填充后续视频。回答完成后会作为记忆块 \(M\) 原样追加到父流上下文，按完成顺序插在下一步 canvas 之前；后续决策与回复都能读到它，而正在写出的回复不会被改写。这就是与 UniVIA 相同的 fork-and-commit 双工模式，只是两个角色由同一个模型扮演。</p>
 
-      <figure class="analysis-figure" id="duplex-figure">
-        <div class="fig-frame scrollable" style="--fig-min: 700px">
-          <img src="assets/figures/duplex-streaming.svg" width="1008" height="367" loading="lazy" alt="Timeline of fork-and-commit duplex streaming: parent model ingests codec canvases each second, emits silence tokens, forks a child from snapshot S sub t on R, the child writes the answer while the parent keeps watching, and the answer is committed as memory M1." />
+      <figure class="analysis-figure flow-figure" id="duplex-figure">
+        <noscript>
+          <div class="fig-frame scrollable" style="--fig-min: 700px">
+            <img src="assets/figures/duplex-streaming.svg" width="1008" height="367" loading="lazy" alt="父流在马越过障碍时触发子解码器，继续处理视频，并在回答完成后将它写入记忆。" />
+          </div>
+        </noscript>
+        <div class="fig-frame flow-diagram" hidden>
+          <div class="flow-head">
+            <strong><span class="flow-query">Q₁</span>马越过障碍时提醒我。</strong>
+            <button type="button" class="flow-play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6 2 11Z"/></svg><span>演示推理</span></button>
+          </div>
+          <div class="flow-chart" id="duplex-chart" aria-live="polite"></div>
+          <div class="flow-timeline" role="group" aria-label="选择推理阶段">
+            <span>时间轴</span>
+            <button type="button"><span>0–1 s</span>观察</button>
+            <button type="button"><span>1–2 s</span>提问</button>
+            <button type="button"><span>2–3 s</span>分叉</button>
+            <button type="button"><span>3–4 s</span>并行</button>
+            <button type="button"><span>4 s</span>提交</button>
+          </div>
+          <div class="flow-key">
+            <span><b>I</b>首帧</span><span><b class="flow-p">P</b>其余帧合成</span>
+            <span><b class="flow-s">⟨s⟩</b>静默</span><span><b class="flow-r">⟨R⟩</b>触发</span>
+            <span><b class="flow-m">M₁</b>记忆</span><span><b class="flow-future"></b>未来输入</span>
+          </div>
         </div>
-        <figcaption><strong>Figure 3.</strong> Fork-and-commit duplex streaming. Each second the codec turns all arriving frames into an I-anchor and a P-canvas; the parent reads them and predicts \(\langle s\rangle\) or \(\langle R\rangle\). On \(\langle R\rangle\), a child forked from snapshot \(S_t\) (shared KV, same \(\theta\)) writes the full answer while the parent keeps watching; the answer is committed back as memory \(M_1\). <a class="fig-open" href="assets/figures/duplex-streaming.svg" target="_blank" rel="noopener">Open figure ↗</a></figcaption>
+        <figcaption><strong>图 3.</strong> 子解码器根据触发时的快照作答，父流继续接收视频。回答完成后，父流在下一组画布前插入记忆 \(M_1\)。<a class="fig-open" href="assets/figures/duplex-streaming.svg" target="_blank" rel="noopener">论文原图 ↗</a></figcaption>
       </figure>
 
-      <details class="details-styled" id="training-unified">
-        <summary>Unified training: one sequence format, one model</summary>
-        <div class="details-pad">
-          <p>Training needs no runtime forking. Offline and online examples are serialized into ordinary autoregressive sequences and packed into the same mini-batches. An <em>offline QVA sample</em> places the question \(Q\) ahead of the video's APC canvases and supervises the answer \(A\) with cross-entropy. An <em>online response-ended sample</em> \(X_k\) follows the one-second streaming layout and stops at the \(k\)-th response time \(\tau_k\):</p>
+      <h3>统一训练：一种序列格式，一个模型</h3>
+      <p>训练时不需要真正分叉：离线与在线样本都序列化为自回归序列并打包进同一批 mini-batch。<em>离线 QVA 样本</em>把问题 \(Q\) 放在 APC canvas 之前，用交叉熵监督回答 \(A\)；<em>在线“以响应结束”的样本</em> \(X_k\) 遵循每秒流式布局，在第 \(k\) 个响应时刻 \(\tau_k\) 截断：</p>
           <div class="eq-block">
             <div class="eq-display">
               <div class="eq-math">\[ X_k = \bigl[\, \underbrace{\ldots,\, I_t,\, P_t,\, d_t,\, \ldots,\, I_{\tau_k},\, P_{\tau_k},\, \langle R\rangle}_{\text{prefix } = S_{\tau_k}},\; A_k \,\bigr] \]</div>
               <div class="eq-num">(5)</div>
             </div>
           </div>
-          <p>For every earlier response \(j\) triggered before \(\tau_k\), \(X_k\) keeps only its trigger token at \(\tau_j\) and inserts the matching memory \(M_j\) after a simulated generation delay; replies not yet complete by \(\tau_k\) are omitted. The prefix before \(A_k\) therefore equals the snapshot \(S_{\tau_k}\) that a forked child sees at inference. Loss applies only to \(A_k\) and the control tokens of the active segment \(\mathcal{W}_k\): canvases, queries, inserted memories and earlier control tokens are masked. Splitting a multi-response dialogue into one sample per \(\tau_k\) ensures no training instance observes future frames.</p>
+          <p>对 \(\tau_k\) 之前触发的每个更早响应 \(j\)，\(X_k\) 只在 \(\tau_j\) 保留触发 token，并在模拟生成延迟后插入对应记忆 \(M_j\)；到 \(\tau_k\) 尚未完成的回复省略。因此 \(A_k\) 前的前缀等于推理时子解码器看到的快照 \(S_{\tau_k}\)。损失只作用于 \(A_k\) 与活跃分段 \(\mathcal{W}_k\) 的控制 token：canvas、问题、插入记忆与更早的控制 token 都被掩码。把多响应对话按 \(\tau_k\) 拆成单样本，可保证训练实例看不到未来帧。</p>
 
-          <figure class="analysis-figure" id="training-figure">
-            <div class="fig-frame scrollable" style="--fig-min: 700px">
-              <img src="assets/figures/unified-training.svg" width="1008" height="486" loading="lazy" alt="Unified offline and online training: an offline QVA sample packs question, I anchors, adaptive P canvases and answer A with cross-entropy; an online response-ended sample X sub k serializes streaming steps, control tokens, inserted memory M1 and answer A sub k, supervised with cross-entropy and Segment-Balanced Focal Loss." />
+      <figure class="analysis-figure flow-figure" id="training-figure">
+        <noscript>
+          <div class="fig-frame scrollable" style="--fig-min: 700px">
+            <img src="assets/figures/unified-training.svg" width="1008" height="486" loading="lazy" alt="离线与在线样本共享模型。离线监督答案，在线还监督当前分段内的静默与触发信号。" />
+          </div>
+        </noscript>
+        <div class="fig-frame flow-diagram" hidden>
+          <div class="flow-head"><strong><b>1</b>离线问答 · QVA</strong><span>自适应 P 窗口</span></div>
+          <div class="flow-chart" id="offline-chart"></div>
+          <div class="flow-head flow-online">
+            <strong><b>2</b>在线交互 · <span id="training-sample">X₂</span></strong>
+            <div class="flow-target">目标回答
+              <div class="seg" role="group" aria-label="选择训练样本的目标回答">
+                <button type="button" aria-pressed="false">A₁</button>
+                <button type="button" aria-pressed="true">A₂</button>
+              </div>
             </div>
-            <figcaption><strong>Figure 4.</strong> One model \(\theta\) (ViT + LLM) and one sample format serve both cases. Offline videos are split into contiguous GOPs, each an I-anchor followed by \(m_i\) adaptive P-canvases (0–3 illustrated) assembled from localized P-windows; the answer \(A\) is trained with cross-entropy. Online sample \(X_k\) follows the streaming layout up to \(\tau_k\), so its prefix equals the snapshot \(S_t\) seen at inference; \(A_k\) is trained with cross-entropy and SBFL balances \(\langle s\rangle/\langle R\rangle\) on the active segment \(\mathcal{W}_k\). <a class="fig-open" href="assets/figures/unified-training.svg" target="_blank" rel="noopener">Open figure ↗</a></figcaption>
-          </figure>
+          </div>
+          <div class="flow-chart" id="online-chart" aria-live="polite"></div>
+          <div class="flow-key">
+            <span><b>I</b>锚点</span><span><b class="flow-p">P</b>峰值画布</span>
+            <span><b class="flow-query">Q</b>问题</span><span><b class="flow-m">M</b>记忆</span>
+            <span><b class="flow-s">⟨s⟩</b>静默</span><span><b class="flow-r">⟨R⟩</b>触发</span>
+          </div>
+        </div>
+        <figcaption><strong>图 4.</strong> 离线和在线样本共享权重 \(\theta\)。两者都用交叉熵（CE）监督回答；在线样本还用 SBFL 监督当前分段内的静默与触发信号。<a class="fig-open" href="assets/figures/unified-training.svg" target="_blank" rel="noopener">论文原图 ↗</a></figcaption>
+      </figure>
 
-          <h4>Segment-Balanced Focal Loss (SBFL)</h4>
-          <p>To avoid counting earlier turns twice, the control loss of \(X_k\) runs only over its active segment, which starts at the query arrival step \(t_k^{q}\) for the first response to that query and right after the previous response \(\tau_{k'}\) otherwise:</p>
+          <h4>分段平衡焦点损失（SBFL）</h4>
+          <p>为避免重复计算更早轮次，\(X_k\) 的控制损失只在活跃分段上计算：问题首次响应从问题到达步 \(t_k^{q}\) 开始，否则从上一个响应 \(\tau_{k'}\) 之后开始：</p>
           <div class="eq-block">
             <div class="eq-display">
               <div class="eq-math">\[ \mathcal{W}_k = \{\, t \mid s_k \le t \le \tau_k \,\}, \qquad s_k = \begin{cases} t_k^{q}, & \text{first response to its query,} \\ \tau_{k'} + 1, & \text{otherwise.} \end{cases} \]</div>
               <div class="eq-num">(6)</div>
             </div>
           </div>
-          <p>Within \(\mathcal{W}_k\), every step is labeled \(\langle s\rangle\) until enough evidence arrives and \(\langle R\rangle\) at the trigger step \(\tau_k\); when queries overlap, shared steps are supervised in each covering segment. Most steps are easy silences far from the trigger, so uniform supervision is dominated by trivial negatives. Let \(d_t^*\) and \(a_{k,j}^*\) be the target control and answer tokens, \(L_k = |A_k|\), \(p_t = p_\theta(d_t^* \mid H_t)\), and \(p_{k,j} = p_\theta(a_{k,j}^* \mid S_{\tau_k}, a_{k,&lt;j}^*)\). SBFL combines per-segment class balancing and focal weighting on control tokens with standard cross-entropy on answer tokens:</p>
+          <p>\(\mathcal{W}_k\) 内的步骤在证据不足前标为 \(\langle s\rangle\)，在触发步 \(\tau_k\) 标为 \(\langle R\rangle\)；多个问题重叠时，共享步骤在每个覆盖它的分段中分别监督。由于大多数步骤是远离触发点的容易静默，均匀监督会被平凡负样本主导。令 \(d_t^*\)、\(a_{k,j}^*\) 为目标控制与回答 token，\(L_k = |A_k|\)，\(p_t = p_\theta(d_t^* \mid H_t)\)，\(p_{k,j} = p_\theta(a_{k,j}^* \mid S_{\tau_k}, a_{k,&lt;j}^*)\)，SBFL 将控制 token 的分段类别平衡与焦点加权，同回答 token 的标准交叉熵结合：</p>
           <div class="eq-block">
             <div class="eq-display">
               <div class="eq-math">\[ \mathcal{L}_{\mathrm{SBFL}}(X_k) = -\frac{1}{|\mathcal{W}_k| + L_k} \Biggl[\, \sum_{t \in \mathcal{W}_k} \alpha_{d_t^*}\,(1 - p_t)^{\gamma} \log p_t \;+\; \sum_{j=1}^{L_k} \log p_{k,j} \Biggr] \]</div>
               <div class="eq-num">(7)</div>
             </div>
           </div>
-          <p>We set \(\gamma = 2\). When both classes occur, \(\alpha_c = |\mathcal{W}_k| / (2 n_c)\) for \(c \in \{\langle s\rangle, \langle R\rangle\}\), so each class carries half of the pre-focal weight and \(\sum_{t \in \mathcal{W}_k} \alpha_{d_t^*} = |\mathcal{W}_k|\); if only one class occurs, \(\alpha_c = 1\). End-of-sequence and offline QVA tokens keep unit weight, and a packed mini-batch normalizes by its total supervised tokens.</p>
-        </div>
-      </details>
+          <p>取 \(\gamma = 2\)。两类都出现时，对 \(c \in \{\langle s\rangle, \langle R\rangle\}\) 令 \(\alpha_c = |\mathcal{W}_k| / (2 n_c)\)，使两类各占焦点加权前的一半权重，且 \(\sum_{t \in \mathcal{W}_k} \alpha_{d_t^*} = |\mathcal{W}_k|\)；只有一类时 \(\alpha_c = 1\)。序列结束符与离线 QVA token 保持单位权重，打包后的 mini-batch 按被监督 token 总数归一化。</p>
 
-      <details class="details-styled" id="training-recipe">
-        <summary>Training recipe: five progressive stages</summary>
-        <div class="details-pad">
-          <p>OV2.5 starts from OneVision-Encoder ViT and Qwen3.5, adds eight streaming protocol tokens to the vocabulary, and trains in five stages. Across stages, APC-encoded samples make up about 20% of training data in Stages 1–2, 35% in Stage 3 and 30% in Stage 4; the peak learning rate is \(2 \times 10^{-5}\) with cosine decay to \(10^{-6}\), using Adam in Stage 0 and Muon in Stages 1–4.</p>
-          <div class="lov2-table-block">
-            <div class="lov2-table-caption"><span class="lov2-table-caption-label">Table 5</span>Five-stage training recipe. Stages 0–4 progressively unfreeze the adapter, vision encoder and LLM, then mix offline and streaming samples in the final unified tuning stage.</div>
-            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="Five-stage training recipe">
-              <table class="lov2-table lov2-table-text" aria-label="Five-stage training recipe">
-                <colgroup><col style="width: 22%"><col style="width: 20%"><col style="width: 58%"></colgroup>
-                <thead>
-                  <tr><th>Stage</th><th>What is trained</th><th>Data and scope</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>0 · Adapter warm-up</td><td>New adapter only</td><td>558K image–caption pairs from LLaVA; vision encoder and LLM frozen.</td></tr>
-                  <tr><td>1 · Vision–language alignment</td><td>Vision encoder unfrozen, LLM frozen</td><td>Dense captions for 85M images from LLaVA-OneVision-1.5-Mid-Training-85M, captioned 30–60 s clips (a subset encoded as APC canvases), and a small share of image instructions.</td></tr>
-                  <tr><td>2 · Multimodal pre-training</td><td>All parameters</td><td>Adds 260M recaptioned web images, grounding QA from LocateAnything-Data, and captioned clips up to 180 s with varied encoding profiles and canvas budgets.</td></tr>
-                  <tr><td>3 · Long-video and instruction tuning</td><td>All parameters; packed sequences of 100K tokens</td><td>Long-form video is 43% of samples; keeps LLaVA-OneVision-1.5-Instruct-Data and grounding data, and adds spatial reasoning, GUI, tracking, temporal grounding and LLaVA-Video-178K.</td></tr>
-                  <tr><td>4 · Unified offline–online tuning</td><td>All parameters; 128K-token context</td><td>Streaming episodes are 19% of the mixture: delayed replies and event alerts from LLaVA-OneVision-2.5-Streaming-Data, streaming captions, sports commentary, and real-time QA / proactive subsets of OneStreamer-1M in the unified streaming format.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </details>
     </section>
 
     <!-- ── Results ──────────────────────────────────────────────── -->
     <section class="paper-section" id="results">
-      <h2>Results: one model across offline, live, and still images</h2>
-      <div class="academic-copy">
-        <p>A representation that reads video as video should pay off offline and live, without giving up still images. OV2.5 is evaluated at 4B and 9B on 24 offline video benchmarks, 14 streaming measures and 15 image benchmarks. Offline and image baselines are Qwen3.5 at matched scale and VideoChat3-4B; streaming baselines are MOSS-VL-Realtime-11B, JoyAI-VL-Interaction-8B and VideoChat3-4B, which sample frames at 1–4 fps while OV2.5 reads the codec stream at up to 30 fps.</p>
-      </div>
-      <div class="finding-band">
-        <div><strong>22 / 24</strong><span>offline video benchmarks where OV2.5-9B beats Qwen3.5-9B; at 4B, OV2.5 leads both baselines on 21 of 24</span></div>
-        <div><strong>72.0</strong><span>OVO-Bench overall for OV2.5-9B, vs 70.2 for MOSS-VL-11B; the 4B model ties 70.2</span></div>
-        <div><strong>2.3–24.1×</strong><span>fewer visual tokens than Qwen3.5-9B at matched score across ten benchmarks (24.1× on QVHighlights)</span></div>
-        <div><strong>187 ms</strong><span>peak frame delay during 2,048-token replies at 1 fps, vs 25.2 s when frames wait for the reply (9B)</span></div>
-      </div>
-      <div class="academic-copy">
-        <p><strong>Offline video.</strong> OV2.5-9B beats Qwen3.5-9B on 22 of 24 benchmarks. The largest margins appear where fine temporal detail decides the answer: MVBench 77.2 vs 67.1, TempCompass 81.7 vs 73.7, EgoSchema 78.2 vs 67.4, TOMATO 42.7 vs 36.5, LVBench 64.3 vs 61.5, and temporal grounding mIoU of 61.7 vs 51.5 on ActivityNet, 60.5 vs 49.8 on Charades and 71.3 vs 58.6 on QVHighlights, while JumpScore reaches 86.1 vs 27.1 mAP. At 4B the gains are similar, led by LongVideoBench (71.4 vs 62.7) and EgoSchema (79.8 vs 68.2). The two exceptions at 9B are DIVE-Bench Motion (10.0 vs 10.5) and Moment-Video (25.7 vs 26.0); VideoChat3-4B leads VSTAT and DIVE-Bench Motion at 4B.</p>
-        <p><strong>Streaming video.</strong> OV2.5-9B reaches 72.0 overall on OVO-Bench, ahead of the larger MOSS-VL-11B (70.2), and OV2.5-4B matches that 70.2. The 9B model leads real-time perception on OVO-Bench (82.1 RTVP) and StreamingBench (86.0 RTVU), sequential QA (65.6 SQA vs 50.4), StreamArena<sub>Pro</sub> (30.7 vs 11.8) and ties its 4B sibling on OmniMMI<sub>PA</sub> (68.5). The 4B model is best on StreamingBench proactive output (63.6 PO) and InteractionBench (38.6). MOSS-VL-11B stays ahead on backward tracing (72.6 vs 70.9 BT) and ProactiveVideoQA (47.2 vs 37.2).</p>
-        <p><strong>Images.</strong> OV2.5 leads five of seven grounding and spatial reasoning benchmarks at 9B and all seven at 4B, including RefSpatial-Bench (61.4 vs 40.0 at 9B) and EmbSpatial (81.6 vs 76.9). It stays competitive on general perception, leading on BLINK and V*-Bench, but trails on reading-heavy OCRBench (83.1 vs 88.3) and DocVQA (93.9 vs 95.9). A likely reason is the adapter's \(3 \times 3\) spatial merging: nine patches become one token covering 48 × 48 pixels, which dulls small text strokes while lowering the token cost of long videos and full-rate streams.</p>
-      </div>
-
+      <p class="section-kicker">05 · 实验结果</p>
+      <h2>结果：一个模型覆盖离线视频、实时流与静态图像</h2>
       <div class="bench-area" id="benchmarks">
-        <nav class="bench-jumps" aria-label="Benchmark tables">
-          <a href="#bench-offline">Offline video <span>24</span></a>
-          <a href="#bench-streaming">Streaming video <span>14</span></a>
-          <a href="#bench-images">Images <span>15</span></a>
+        <nav class="bench-jumps" aria-label="基准表格">
+          <a href="#bench-offline">离线视频 <span>24</span></a>
+          <a href="#bench-streaming">流式视频 <span>14</span></a>
+          <a href="#bench-images">图像 <span>15</span></a>
         </nav>
 
         <div class="bench-block" id="bench-offline">
-          <h3 class="bench-title" id="bench-offline-title">Offline video <span class="bench-count">24 benchmarks</span></h3>
+          <h3 class="bench-title" id="bench-offline-title">离线视频 <span class="bench-count">24 项基准</span></h3>
+          <p class="bench-takeaway">OV2.5 在离线视频上全面领先：9B 在 24 项中赢下 22 项，4B 在 21 项上同时领先两个基线。</p>
           <div class="lov2-table-block">
-            <div class="lov2-table-caption"><span class="lov2-table-caption-label">Table 2</span>Offline video understanding. OV2.5-9B leads Qwen3.5-9B on 22 of 24 benchmarks and both comparison models on 21 of 24 at 4B; OV2.5 uses codec input. OV2.5 columns are shaded and blue values mark the best score within each model size. Temporal grounding reports mIoU and JumpScore reports mAP; VideoChat3 numbers are from Li et al. (2026).</div>
-            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="Offline video benchmark results">
-              <table class="lov2-table lov2-table-sticky" aria-label="Offline video benchmark results">
+            <div class="lov2-table-caption"><span class="lov2-table-caption-label">表 2</span>离线视频理解。OV2.5 列带底色，蓝色数值标出各模型规模内的最佳分数。时间定位报告 mIoU，JumpScore 报告 mAP；VideoChat3 的数值来自 Li 等人（2026）。</div>
+            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="离线视频基准结果">
+              <table class="lov2-table lov2-table-sticky" aria-label="离线视频基准结果">
                 <thead>
                   <tr>
-                    <th>Benchmark</th><th>Group</th><th class="col-hi">OV2.5-9B</th><th>Qwen3.5-9B</th><th class="col-hi">OV2.5-4B</th><th>Qwen3.5-4B</th><th>VideoChat3-4B</th>
+                    <th>基准</th><th>分组</th><th class="col-hi">OV2.5-9B</th><th>Qwen3.5-9B</th><th class="col-hi">OV2.5-4B</th><th>Qwen3.5-4B</th><th>VideoChat3-4B</th>
                   </tr>
                 </thead>
                 <tbody>
-            <tr><td>Video-MME (no subtitles)</td><td class="muted">General video</td><td class="col-hi best">74.3</td><td>73.0</td><td class="col-hi best">71.9</td><td>71.7</td><td>70.1</td></tr>
-            <tr><td>Video-MME (with subtitles)</td><td class="muted">General video</td><td class="col-hi best">79.1</td><td>79.0</td><td class="col-hi">75.1</td><td class="best">75.9</td><td>75.4</td></tr>
-            <tr><td>MVBench</td><td class="muted">General video</td><td class="col-hi best">77.2</td><td>67.1</td><td class="col-hi best">75.5</td><td>64.0</td><td>69.1</td></tr>
-            <tr><td>NExT-QA (MC test)</td><td class="muted">General video</td><td class="col-hi best">88.4</td><td>82.3</td><td class="col-hi best">86.4</td><td>80.7</td><td>80.5</td></tr>
-            <tr><td>TempCompass (MC)</td><td class="muted">General video</td><td class="col-hi best">81.7</td><td>73.7</td><td class="col-hi best">79.7</td><td>73.4</td><td>75.6</td></tr>
-            <tr><td>Video-MME-v2</td><td class="muted">General video</td><td class="col-hi best">25.6</td><td>22.8</td><td class="col-hi best">17.2</td><td>15.5</td><td>13.1</td></tr>
-            <tr><td>EgoSchema (subset)</td><td class="muted">General video</td><td class="col-hi best">78.2</td><td>67.4</td><td class="col-hi best">79.8</td><td>68.2</td><td>51.4</td></tr>
-            <tr><td>Video-Index</td><td class="muted">General video</td><td class="col-hi best">30.5</td><td>24.9</td><td class="col-hi best">29.3</td><td>19.6</td><td>14.3</td></tr>
-            <tr class="group-top"><td>TOMATO</td><td class="muted">High-FPS motion</td><td class="col-hi best">42.7</td><td>36.5</td><td class="col-hi best">38.6</td><td>32.4</td><td>37.9</td></tr>
-            <tr><td>MotionBench</td><td class="muted">High-FPS motion</td><td class="col-hi best">66.4</td><td>64.5</td><td class="col-hi best">64.2</td><td>60.1</td><td>61.7</td></tr>
-            <tr><td>FPS-Bench</td><td class="muted">High-FPS motion</td><td class="col-hi best">33.2</td><td>29.6</td><td class="col-hi best">31.9</td><td>25.1</td><td>28.6</td></tr>
-            <tr><td>VSTAT</td><td class="muted">High-FPS motion</td><td class="col-hi best">37.8</td><td>36.4</td><td class="col-hi">32.6</td><td>33.2</td><td class="best">35.7</td></tr>
-            <tr><td>FastBench</td><td class="muted">High-FPS motion</td><td class="col-hi best">39.7</td><td>36.3</td><td class="col-hi best">31.7</td><td>30.7</td><td>27.7</td></tr>
-            <tr><td>DIVE-Bench (Edu)</td><td class="muted">High-FPS motion</td><td class="col-hi best">21.4</td><td>14.9</td><td class="col-hi best">22.0</td><td>19.4</td><td>20.0</td></tr>
-            <tr><td>DIVE-Bench (Motion)</td><td class="muted">High-FPS motion</td><td class="col-hi">10.0</td><td class="best">10.5</td><td class="col-hi">3.1</td><td>1.6</td><td class="best">18.4</td></tr>
-            <tr><td>Moment-Video</td><td class="muted">High-FPS motion</td><td class="col-hi">25.7</td><td class="best">26.0</td><td class="col-hi best">23.7</td><td>21.0</td><td>21.6</td></tr>
-            <tr class="group-top"><td>LVBench</td><td class="muted">Long video</td><td class="col-hi best">64.3</td><td>61.5</td><td class="col-hi best">61.6</td><td>56.5</td><td>56.7</td></tr>
-            <tr><td>MLVU (dev)</td><td class="muted">Long video</td><td class="col-hi best">79.5</td><td>78.3</td><td class="col-hi best">77.5</td><td>73.8</td><td>73.5</td></tr>
-            <tr><td>LongVideoBench (val)</td><td class="muted">Long video</td><td class="col-hi best">71.7</td><td>68.1</td><td class="col-hi best">71.4</td><td>62.7</td><td>60.8</td></tr>
-            <tr><td>VideoEval-Pro</td><td class="muted">Long video</td><td class="col-hi best">66.6</td><td>62.5</td><td class="col-hi best">65.1</td><td>62.8</td><td>60.7</td></tr>
-            <tr class="group-top"><td>ActivityNet (TimeLens, mIoU)</td><td class="muted">Temporal grounding</td><td class="col-hi best">61.7</td><td>51.5</td><td class="col-hi best">61.6</td><td>53.8</td><td>54.6</td></tr>
-            <tr><td>Charades (TimeLens, mIoU)</td><td class="muted">Temporal grounding</td><td class="col-hi best">60.5</td><td>49.8</td><td class="col-hi best">62.8</td><td>48.1</td><td>56.1</td></tr>
-            <tr><td>QVHighlights (TimeLens, mIoU)</td><td class="muted">Temporal grounding</td><td class="col-hi best">71.3</td><td>58.6</td><td class="col-hi best">71.3</td><td>67.5</td><td>67.0</td></tr>
-            <tr><td>JumpScore (mAP)</td><td class="muted">Temporal grounding</td><td class="col-hi best">86.1</td><td>27.1</td><td class="col-hi best">85.5</td><td>33.6</td><td>23.2</td></tr>
+            <tr class="grp-blue"><td>Video-MME（无字幕）</td><td class="muted">通用视频</td><td class="col-hi best">74.3</td><td>73.0</td><td class="col-hi best">71.9</td><td>71.7</td><td>70.1</td></tr>
+            <tr class="grp-blue"><td>Video-MME（有字幕）</td><td class="muted">通用视频</td><td class="col-hi best">79.1</td><td>79.0</td><td class="col-hi">75.1</td><td class="best">75.9</td><td>75.4</td></tr>
+            <tr class="grp-blue"><td>MVBench</td><td class="muted">通用视频</td><td class="col-hi best">77.2</td><td>67.1</td><td class="col-hi best">75.5</td><td>64.0</td><td>69.1</td></tr>
+            <tr class="grp-blue"><td>NExT-QA（测试集单选）</td><td class="muted">通用视频</td><td class="col-hi best">88.4</td><td>82.3</td><td class="col-hi best">86.4</td><td>80.7</td><td>80.5</td></tr>
+            <tr class="grp-blue"><td>TempCompass（单选）</td><td class="muted">通用视频</td><td class="col-hi best">81.7</td><td>73.7</td><td class="col-hi best">79.7</td><td>73.4</td><td>75.6</td></tr>
+            <tr class="grp-blue"><td>Video-MME-v2</td><td class="muted">通用视频</td><td class="col-hi best">25.6</td><td>22.8</td><td class="col-hi best">17.2</td><td>15.5</td><td>13.1</td></tr>
+            <tr class="grp-blue"><td>EgoSchema（子集）</td><td class="muted">通用视频</td><td class="col-hi best">78.2</td><td>67.4</td><td class="col-hi best">79.8</td><td>68.2</td><td>51.4</td></tr>
+            <tr class="grp-blue"><td>Video-Index</td><td class="muted">通用视频</td><td class="col-hi best">30.5</td><td>24.9</td><td class="col-hi best">29.3</td><td>19.6</td><td>14.3</td></tr>
+            <tr class="grp-amber group-top"><td>TOMATO</td><td class="muted">高帧率运动</td><td class="col-hi best">42.7</td><td>36.5</td><td class="col-hi best">38.6</td><td>32.4</td><td>37.9</td></tr>
+            <tr class="grp-amber"><td>MotionBench</td><td class="muted">高帧率运动</td><td class="col-hi best">66.4</td><td>64.5</td><td class="col-hi best">64.2</td><td>60.1</td><td>61.7</td></tr>
+            <tr class="grp-amber"><td>FPS-Bench</td><td class="muted">高帧率运动</td><td class="col-hi best">33.2</td><td>29.6</td><td class="col-hi best">31.9</td><td>25.1</td><td>28.6</td></tr>
+            <tr class="grp-amber"><td>VSTAT</td><td class="muted">高帧率运动</td><td class="col-hi best">37.8</td><td>36.4</td><td class="col-hi">32.6</td><td>33.2</td><td class="best">35.7</td></tr>
+            <tr class="grp-amber"><td>FastBench</td><td class="muted">高帧率运动</td><td class="col-hi best">39.7</td><td>36.3</td><td class="col-hi best">31.7</td><td>30.7</td><td>27.7</td></tr>
+            <tr class="grp-amber"><td>DIVE-Bench（Edu）</td><td class="muted">高帧率运动</td><td class="col-hi best">21.4</td><td>14.9</td><td class="col-hi best">22.0</td><td>19.4</td><td>20.0</td></tr>
+            <tr class="grp-amber"><td>DIVE-Bench（Motion）</td><td class="muted">高帧率运动</td><td class="col-hi">10.0</td><td class="best">10.5</td><td class="col-hi">3.1</td><td>1.6</td><td class="best">18.4</td></tr>
+            <tr class="grp-amber"><td>Moment-Video</td><td class="muted">高帧率运动</td><td class="col-hi">25.7</td><td class="best">26.0</td><td class="col-hi best">23.7</td><td>21.0</td><td>21.6</td></tr>
+            <tr class="grp-green group-top"><td>LVBench</td><td class="muted">长视频</td><td class="col-hi best">64.3</td><td>61.5</td><td class="col-hi best">61.6</td><td>56.5</td><td>56.7</td></tr>
+            <tr class="grp-green"><td>MLVU（dev）</td><td class="muted">长视频</td><td class="col-hi best">79.5</td><td>78.3</td><td class="col-hi best">77.5</td><td>73.8</td><td>73.5</td></tr>
+            <tr class="grp-green"><td>LongVideoBench（val）</td><td class="muted">长视频</td><td class="col-hi best">71.7</td><td>68.1</td><td class="col-hi best">71.4</td><td>62.7</td><td>60.8</td></tr>
+            <tr class="grp-green"><td>VideoEval-Pro</td><td class="muted">长视频</td><td class="col-hi best">66.6</td><td>62.5</td><td class="col-hi best">65.1</td><td>62.8</td><td>60.7</td></tr>
+            <tr class="grp-violet group-top"><td>ActivityNet（TimeLens，mIoU）</td><td class="muted">时间定位</td><td class="col-hi best">61.7</td><td>51.5</td><td class="col-hi best">61.6</td><td>53.8</td><td>54.6</td></tr>
+            <tr class="grp-violet"><td>Charades（TimeLens，mIoU）</td><td class="muted">时间定位</td><td class="col-hi best">60.5</td><td>49.8</td><td class="col-hi best">62.8</td><td>48.1</td><td>56.1</td></tr>
+            <tr class="grp-violet"><td>QVHighlights（TimeLens，mIoU）</td><td class="muted">时间定位</td><td class="col-hi best">71.3</td><td>58.6</td><td class="col-hi best">71.3</td><td>67.5</td><td>67.0</td></tr>
+            <tr class="grp-violet"><td>JumpScore（mAP）</td><td class="muted">时间定位</td><td class="col-hi best">86.1</td><td>27.1</td><td class="col-hi best">85.5</td><td>33.6</td><td>23.2</td></tr>
                 </tbody>
               </table>
             </div>
@@ -394,31 +310,32 @@
         </div>
 
         <div class="bench-block" id="bench-streaming">
-          <h3 class="bench-title" id="bench-streaming-title">Streaming video <span class="bench-count">14 measures</span></h3>
+          <h3 class="bench-title" id="bench-streaming-title">流式视频 <span class="bench-count">14 项指标</span></h3>
+          <p class="bench-takeaway">OV2.5 在流式视频上同样占优：9B 的综合得分超过更大的 MOSS-VL-11B，4B 追平 70.2。</p>
           <div class="lov2-table-block">
-            <div class="lov2-table-caption"><span class="lov2-table-caption-label">Table 3</span>Streaming video understanding. OV2.5-9B leads on OVO-Bench overall and on real-time perception. OV2.5 columns are shaded and blue values mark the highest reported score in each row, ties included; a dash means no score was reported. OV2.5 reads codec input at up to 30 fps while the other models sample 1–4 fps. ProactiveVideoQA averages PAUC over four subsets; MOSS-VL and JoyAI-VL denote the Realtime and Interaction variants, and VideoChat3 numbers are from Li et al. (2026).</div>
-            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="Streaming video benchmark results">
-              <table class="lov2-table lov2-table-sticky" aria-label="Streaming video benchmark results">
+            <div class="lov2-table-caption"><span class="lov2-table-caption-label">表 3</span>流式视频理解。OV2.5 列带底色，蓝色数值标出每行报告的最高分（并列也算）；短横线表示未报告该分数。OV2.5 以最高 30 fps 读取 codec 输入，其他模型以 1–4 fps 采样。ProactiveVideoQA 对四个子集取平均 PAUC；MOSS-VL 与 JoyAI-VL 分别指 Realtime 与 Interaction 版本，VideoChat3 数值来自 Li 等人（2026）。</div>
+            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="流式视频基准结果">
+              <table class="lov2-table lov2-table-sticky" aria-label="流式视频基准结果">
                 <thead>
                   <tr>
-                    <th>Benchmark</th><th>Group</th><th>MOSS-VL-11B</th><th class="col-hi">OV2.5-9B</th><th>JoyAI-VL-8B</th><th class="col-hi">OV2.5-4B</th><th>VideoChat3-4B</th>
+                    <th>基准</th><th>分组</th><th>MOSS-VL-11B</th><th class="col-hi">OV2.5-9B</th><th>JoyAI-VL-8B</th><th class="col-hi">OV2.5-4B</th><th>VideoChat3-4B</th>
                   </tr>
                 </thead>
                 <tbody>
-            <tr><td>RTVP (real-time perception)</td><td class="muted">OVO-Bench</td><td>75.9</td><td class="col-hi best">82.1</td><td>76.4</td><td class="col-hi">81.0</td><td>–</td></tr>
-            <tr><td>BT (backward tracing)</td><td class="muted">OVO-Bench</td><td class="best">72.6</td><td class="col-hi">70.9</td><td>53.3</td><td class="col-hi">68.8</td><td>–</td></tr>
-            <tr><td>FAR (forward responding)</td><td class="muted">OVO-Bench</td><td>62.1</td><td class="col-hi best">62.9</td><td>54.6</td><td class="col-hi">60.7</td><td>–</td></tr>
-            <tr class="avg-row"><td>Overall</td><td class="muted">OVO-Bench</td><td>70.2</td><td class="col-hi best">72.0</td><td>61.4</td><td class="col-hi">70.2</td><td>57.8</td></tr>
-            <tr class="group-top"><td>RTVU (real-time video understanding)</td><td class="muted">StreamingBench</td><td>82.9</td><td class="col-hi best">86.0</td><td>83.2</td><td class="col-hi">85.3</td><td>83.0</td></tr>
-            <tr><td>MCU</td><td class="muted">StreamingBench</td><td>–</td><td class="col-hi best">42.8</td><td>37.2</td><td class="col-hi">36.8</td><td>–</td></tr>
-            <tr><td>ACU</td><td class="muted">StreamingBench</td><td>–</td><td class="col-hi best">67.6</td><td>51.6</td><td class="col-hi best">67.6</td><td>–</td></tr>
-            <tr><td>SQA (sequential QA)</td><td class="muted">StreamingBench</td><td>50.4</td><td class="col-hi best">65.6</td><td>53.6</td><td class="col-hi">54.8</td><td>–</td></tr>
-            <tr><td>PO (proactive output)</td><td class="muted">StreamingBench</td><td>60.0</td><td class="col-hi">52.4</td><td>39.6</td><td class="col-hi best">63.6</td><td>–</td></tr>
-            <tr><td>CU</td><td class="muted">StreamingBench</td><td>56.4</td><td class="col-hi best">57.1</td><td>45.5</td><td class="col-hi">55.7</td><td>–</td></tr>
-            <tr class="group-top"><td>OmniMMI (PA)</td><td class="muted">Proactive &amp; interactive</td><td>66.0</td><td class="col-hi best">68.5</td><td>13.5</td><td class="col-hi best">68.5</td><td>–</td></tr>
-            <tr><td>ProactiveVideoQA (mean PAUC)</td><td class="muted">Proactive &amp; interactive</td><td class="best">47.2</td><td class="col-hi">37.2</td><td>37.0</td><td class="col-hi">33.1</td><td>37.6</td></tr>
-            <tr><td>InteractionBench (total)</td><td class="muted">Proactive &amp; interactive</td><td>–</td><td class="col-hi">36.3</td><td>–</td><td class="col-hi best">38.6</td><td>–</td></tr>
-            <tr><td>StreamArena (Pro)</td><td class="muted">Proactive &amp; interactive</td><td>11.8</td><td class="col-hi best">30.7</td><td>9.4</td><td class="col-hi">25.5</td><td>–</td></tr>
+            <tr class="grp-blue"><td>RTVP（实时感知）</td><td class="muted">OVO-Bench</td><td>75.9</td><td class="col-hi best">82.1</td><td>76.4</td><td class="col-hi">81.0</td><td>–</td></tr>
+            <tr class="grp-blue"><td>BT（回溯追踪）</td><td class="muted">OVO-Bench</td><td class="best">72.6</td><td class="col-hi">70.9</td><td>53.3</td><td class="col-hi">68.8</td><td>–</td></tr>
+            <tr class="grp-blue"><td>FAR（前瞻响应）</td><td class="muted">OVO-Bench</td><td>62.1</td><td class="col-hi best">62.9</td><td>54.6</td><td class="col-hi">60.7</td><td>–</td></tr>
+            <tr class="grp-blue avg-row"><td>综合</td><td class="muted">OVO-Bench</td><td>70.2</td><td class="col-hi best">72.0</td><td>61.4</td><td class="col-hi">70.2</td><td>57.8</td></tr>
+            <tr class="grp-amber group-top"><td>RTVU（实时视频理解）</td><td class="muted">StreamingBench</td><td>82.9</td><td class="col-hi best">86.0</td><td>83.2</td><td class="col-hi">85.3</td><td>83.0</td></tr>
+            <tr class="grp-amber"><td>MCU</td><td class="muted">StreamingBench</td><td>–</td><td class="col-hi best">42.8</td><td>37.2</td><td class="col-hi">36.8</td><td>–</td></tr>
+            <tr class="grp-amber"><td>ACU</td><td class="muted">StreamingBench</td><td>–</td><td class="col-hi best">67.6</td><td>51.6</td><td class="col-hi best">67.6</td><td>–</td></tr>
+            <tr class="grp-amber"><td>SQA（顺序问答）</td><td class="muted">StreamingBench</td><td>50.4</td><td class="col-hi best">65.6</td><td>53.6</td><td class="col-hi">54.8</td><td>–</td></tr>
+            <tr class="grp-amber"><td>PO（主动输出）</td><td class="muted">StreamingBench</td><td>60.0</td><td class="col-hi">52.4</td><td>39.6</td><td class="col-hi best">63.6</td><td>–</td></tr>
+            <tr class="grp-amber"><td>CU</td><td class="muted">StreamingBench</td><td>56.4</td><td class="col-hi best">57.1</td><td>45.5</td><td class="col-hi">55.7</td><td>–</td></tr>
+            <tr class="grp-green group-top"><td>OmniMMI（PA）</td><td class="muted">主动与交互</td><td>66.0</td><td class="col-hi best">68.5</td><td>13.5</td><td class="col-hi best">68.5</td><td>–</td></tr>
+            <tr class="grp-green"><td>ProactiveVideoQA（平均 PAUC）</td><td class="muted">主动与交互</td><td class="best">47.2</td><td class="col-hi">37.2</td><td>37.0</td><td class="col-hi">33.1</td><td>37.6</td></tr>
+            <tr class="grp-green"><td>InteractionBench（总分）</td><td class="muted">主动与交互</td><td>–</td><td class="col-hi">36.3</td><td>–</td><td class="col-hi best">38.6</td><td>–</td></tr>
+            <tr class="grp-green"><td>StreamArena（Pro）</td><td class="muted">主动与交互</td><td>11.8</td><td class="col-hi best">30.7</td><td>9.4</td><td class="col-hi">25.5</td><td>–</td></tr>
                 </tbody>
               </table>
             </div>
@@ -426,32 +343,33 @@
         </div>
 
         <div class="bench-block" id="bench-images">
-          <h3 class="bench-title" id="bench-images-title">Images <span class="bench-count">15 benchmarks</span></h3>
+          <h3 class="bench-title" id="bench-images-title">图像 <span class="bench-count">15 项基准</span></h3>
+          <p class="bench-takeaway">OV2.5 在定位与空间推理上优势明显，在通用感知上保持竞争力，仅在重文本阅读上略逊于 Qwen3.5。</p>
           <div class="lov2-table-block">
-            <div class="lov2-table-caption"><span class="lov2-table-caption-label">Table 4</span>Image understanding at 9B and 4B (values plotted in the paper's Figure 5). OV2.5 is stronger on grounding and spatial reasoning — five of seven benchmarks at 9B and all seven at 4B — while Qwen3.5 keeps an edge on text-heavy reading. OV2.5 columns are shaded and blue values mark the higher score at each size. Both models are run once per input configuration with greedy decoding and thinking disabled, reporting the best score across configurations.</div>
-            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="Image benchmark results">
-              <table class="lov2-table lov2-table-sticky" aria-label="Image benchmark results">
+            <div class="lov2-table-caption"><span class="lov2-table-caption-label">表 4</span>9B 与 4B 规模上的图像理解。OV2.5 列带底色，蓝色数值标出各规模下更高的分数。两个模型在每种输入配置下用贪心解码并关闭 thinking 运行一次，报告各配置中的最佳分数。</div>
+            <div class="lov2-table-scroll" tabindex="0" role="region" aria-label="图像基准结果">
+              <table class="lov2-table lov2-table-sticky" aria-label="图像基准结果">
                 <thead>
                   <tr>
-                    <th>Benchmark</th><th>Group</th><th class="col-hi">OV2.5-9B</th><th>Qwen3.5-9B</th><th class="col-hi">OV2.5-4B</th><th>Qwen3.5-4B</th>
+                    <th>基准</th><th>分组</th><th class="col-hi">OV2.5-9B</th><th>Qwen3.5-9B</th><th class="col-hi">OV2.5-4B</th><th>Qwen3.5-4B</th>
                   </tr>
                 </thead>
                 <tbody>
-            <tr><td>MMStar</td><td class="muted">Perception &amp; reading</td><td class="col-hi">66.7</td><td class="best">71.5</td><td class="col-hi">63.9</td><td class="best">68.0</td></tr>
-            <tr><td>MMBench-EN</td><td class="muted">Perception &amp; reading</td><td class="col-hi">89.1</td><td class="best">90.7</td><td class="col-hi">88.2</td><td class="best">88.8</td></tr>
-            <tr><td>RealWorldQA</td><td class="muted">Perception &amp; reading</td><td class="col-hi best">75.7</td><td>75.2</td><td class="col-hi">73.9</td><td class="best">74.4</td></tr>
-            <tr><td>AI2D</td><td class="muted">Perception &amp; reading</td><td class="col-hi">83.7</td><td class="best">86.5</td><td class="col-hi">82.2</td><td class="best">82.4</td></tr>
-            <tr><td>BLINK</td><td class="muted">Perception &amp; reading</td><td class="col-hi best">70.2</td><td>63.1</td><td class="col-hi best">67.1</td><td>63.6</td></tr>
-            <tr><td>V*-Bench</td><td class="muted">Perception &amp; reading</td><td class="col-hi best">88.5</td><td>87.4</td><td class="col-hi best">89.5</td><td>81.7</td></tr>
-            <tr><td>OCRBench</td><td class="muted">Perception &amp; reading</td><td class="col-hi">83.1</td><td class="best">88.3</td><td class="col-hi">79.8</td><td class="best">85.2</td></tr>
-            <tr><td>DocVQA</td><td class="muted">Perception &amp; reading</td><td class="col-hi">93.9</td><td class="best">95.9</td><td class="col-hi">92.9</td><td class="best">95.2</td></tr>
-            <tr class="group-top"><td>RefCOCO</td><td class="muted">Grounding &amp; spatial</td><td class="col-hi best">93.1</td><td>91.4</td><td class="col-hi best">92.6</td><td>89.4</td></tr>
-            <tr><td>RefCOCOg</td><td class="muted">Grounding &amp; spatial</td><td class="col-hi">85.5</td><td class="best">89.3</td><td class="col-hi best">88.9</td><td>88.0</td></tr>
-            <tr><td>RefSpatial-Bench</td><td class="muted">Grounding &amp; spatial</td><td class="col-hi best">61.4</td><td>40.0</td><td class="col-hi best">62.1</td><td>29.1</td></tr>
-            <tr><td>CV-Bench 2D</td><td class="muted">Grounding &amp; spatial</td><td class="col-hi best">83.1</td><td>82.9</td><td class="col-hi best">83.3</td><td>80.7</td></tr>
-            <tr><td>CV-Bench 3D</td><td class="muted">Grounding &amp; spatial</td><td class="col-hi best">93.9</td><td>92.6</td><td class="col-hi best">94.5</td><td>92.0</td></tr>
-            <tr><td>EmbSpatial</td><td class="muted">Grounding &amp; spatial</td><td class="col-hi best">81.6</td><td>76.9</td><td class="col-hi best">83.0</td><td>74.7</td></tr>
-            <tr><td>MMSI-Bench</td><td class="muted">Grounding &amp; spatial</td><td class="col-hi">32.8</td><td class="best">34.2</td><td class="col-hi best">33.3</td><td>31.4</td></tr>
+            <tr class="grp-blue"><td>MMStar</td><td class="muted">感知与阅读</td><td class="col-hi">66.7</td><td class="best">71.5</td><td class="col-hi">63.9</td><td class="best">68.0</td></tr>
+            <tr class="grp-blue"><td>MMBench-EN</td><td class="muted">感知与阅读</td><td class="col-hi">89.1</td><td class="best">90.7</td><td class="col-hi">88.2</td><td class="best">88.8</td></tr>
+            <tr class="grp-blue"><td>RealWorldQA</td><td class="muted">感知与阅读</td><td class="col-hi best">75.7</td><td>75.2</td><td class="col-hi">73.9</td><td class="best">74.4</td></tr>
+            <tr class="grp-blue"><td>AI2D</td><td class="muted">感知与阅读</td><td class="col-hi">83.7</td><td class="best">86.5</td><td class="col-hi">82.2</td><td class="best">82.4</td></tr>
+            <tr class="grp-blue"><td>BLINK</td><td class="muted">感知与阅读</td><td class="col-hi best">70.2</td><td>63.1</td><td class="col-hi best">67.1</td><td>63.6</td></tr>
+            <tr class="grp-blue"><td>V*-Bench</td><td class="muted">感知与阅读</td><td class="col-hi best">88.5</td><td>87.4</td><td class="col-hi best">89.5</td><td>81.7</td></tr>
+            <tr class="grp-blue"><td>OCRBench</td><td class="muted">感知与阅读</td><td class="col-hi">83.1</td><td class="best">88.3</td><td class="col-hi">79.8</td><td class="best">85.2</td></tr>
+            <tr class="grp-blue"><td>DocVQA</td><td class="muted">感知与阅读</td><td class="col-hi">93.9</td><td class="best">95.9</td><td class="col-hi">92.9</td><td class="best">95.2</td></tr>
+            <tr class="grp-violet group-top"><td>RefCOCO</td><td class="muted">定位与空间</td><td class="col-hi best">93.1</td><td>91.4</td><td class="col-hi best">92.6</td><td>89.4</td></tr>
+            <tr class="grp-violet"><td>RefCOCOg</td><td class="muted">定位与空间</td><td class="col-hi">85.5</td><td class="best">89.3</td><td class="col-hi best">88.9</td><td>88.0</td></tr>
+            <tr class="grp-violet"><td>RefSpatial-Bench</td><td class="muted">定位与空间</td><td class="col-hi best">61.4</td><td>40.0</td><td class="col-hi best">62.1</td><td>29.1</td></tr>
+            <tr class="grp-violet"><td>CV-Bench 2D</td><td class="muted">定位与空间</td><td class="col-hi best">83.1</td><td>82.9</td><td class="col-hi best">83.3</td><td>80.7</td></tr>
+            <tr class="grp-violet"><td>CV-Bench 3D</td><td class="muted">定位与空间</td><td class="col-hi best">93.9</td><td>92.6</td><td class="col-hi best">94.5</td><td>92.0</td></tr>
+            <tr class="grp-violet"><td>EmbSpatial</td><td class="muted">定位与空间</td><td class="col-hi best">81.6</td><td>76.9</td><td class="col-hi best">83.0</td><td>74.7</td></tr>
+            <tr class="grp-violet"><td>MMSI-Bench</td><td class="muted">定位与空间</td><td class="col-hi">32.8</td><td class="best">34.2</td><td class="col-hi best">33.3</td><td>31.4</td></tr>
                 </tbody>
               </table>
             </div>
@@ -462,110 +380,99 @@
 
     <!-- ── Controlled analysis ──────────────────────────────────── -->
     <section class="paper-section" id="analysis">
-      <h2>Controlled analysis: isolating representation and execution</h2>
+      <p class="section-kicker">06 · 受控分析</p>
+      <h2>受控分析：把表征与执行机制分开验证</h2>
       <div class="academic-copy">
-        <p>End-to-end comparisons mix changes in the vision pathway and the training recipe, so two controlled experiments isolate the two claims: at an equal token budget, APC is a better video representation; and fork-and-commit keeps perception on time while replies are being written.</p>
+        <p>两个受控实验分别检验 APC 的表征收益与 fork-and-commit 的延迟收益。</p>
       </div>
 
-      <h3>Same weights, better evidence</h3>
-      <p>We compare OV2.0 <em>Readiness</em> and OV2.5 APC on the same 4B model (OV2.5-4B vision encoder and projector with Qwen3.5-4B-Base). For every video, APC matches the anchor count \(I\) and total canvas count \(C\) of Readiness, fixing the visual-token budget. From a shared frozen-ViT warm-up checkpoint, all parameters are trained for one epoch (4,497 steps) on 79,800 video QA examples including temporal grounding (TimeLens2), with identical optimization, data order and random seed. Validation perplexity is measured on 512 held-out videos every 64 steps and at the final step.</p>
-      <p>At fixed weights, switching the evaluation input from Readiness to APC lowers validation perplexity at <strong>all 143 checkpoints</strong> — the shared warm-up and 71 checkpoints from each run. At step 4,497, the Readiness-trained model scores 1.2297 with its original input and 1.2243 with APC input (−0.0054). With APC input held fixed, the APC-trained model lowers perplexity further to 1.2177 (−0.0066), a <strong>total reduction of 0.0120</strong>. When each model uses the same policy for training and evaluation, APC is lower at all 60 checkpoints from step 768 onward.</p>
+      <h3>APC 有效性：同一套权重，更好的证据</h3>
+      <p>在同一个 4B 模型（OV2.5-4B 的视觉编码器与 projector + Qwen3.5-4B-Base）上，我们比较 OV2.0 <em>Readiness</em> 与 OV2.5 APC，并对齐锚点数 \(I\) 与 canvas 总数 \(C\) 以固定 token 预算。两者从同一冻结 ViT 预热检查点出发，在 79,800 个视频问答样本上用相同设置训练一个 epoch（4,497 步），每 64 步在 512 段留出视频上测量验证困惑度。</p>
+      <p>固定权重、把输入从 Readiness 换成 APC，会在<strong>全部 143 个检查点</strong>上降低验证困惑度：第 4,497 步，Readiness 训练的模型得分从 1.2297 降到 1.2243（−0.0054），APC 训练后进一步降至 1.2177（−0.0066），<strong>总计降低 0.0120</strong>。</p>
       <figure class="analysis-figure" id="ppl-figure">
         <div class="fig-frame" style="max-width: 720px; margin-inline: auto;">
-          <img src="assets/figures/input-effect-ppl.svg" width="1000" height="645" loading="lazy" alt="Line chart of validation perplexity difference, APC minus Readiness, over 4,497 training steps. The Readiness-trained curve with APC input stays below zero at every checkpoint, ending near minus 0.005; the APC-trained curve drops further, to about minus 0.020." />
+          <img src="assets/figures/input-effect-ppl.svg" width="1000" height="645" loading="lazy" alt="验证困惑度差值（APC 减 Readiness）随 4,497 个训练步变化的折线图。使用 APC 输入的 Readiness 训练曲线在每个检查点都低于零，最终约为 −0.005；APC 训练的曲线进一步下降，约为 −0.020。" />
         </div>
-        <figcaption><strong>Figure 5.</strong> Input effect at fixed weights on the 4B ablation. Every one of 143 checkpoints lies below zero, meaning lower validation perplexity with APC input. <a class="fig-open" href="assets/figures/input-effect-ppl.svg" target="_blank" rel="noopener">Open figure ↗</a></figcaption>
+        <figcaption><strong>图 5.</strong> 4B 消融中固定权重下的输入效应。143 个检查点无一例外都低于零，意味着 APC 输入带来更低的验证困惑度。<a class="fig-open" href="assets/figures/input-effect-ppl.svg" target="_blank" rel="noopener">查看原图 ↗</a></figcaption>
       </figure>
 
-      <h3>Spatial coverage: finding the pointing hand</h3>
-      <p>The benefit is easy to see on a short event. In a QVHighlights video, a hand points toward a red structure among the trees; the gesture runs from 59 to 66 seconds. We give the same 4B Instruct model a version of the clip under a matched canvas budget where neither policy places an I-anchor inside the gesture. Within a 66-block P-canvas, Readiness covers only 26 of 66 spatial locations and repeats hotspots 40 times — it omits the hand and predicts 100–102 s (IoU 0.00). APC covers all 66/66 locations, keeps the pointing hand, and predicts 60–66 s (IoU 0.86).</p>
+      <h3>APC 空间覆盖：找到指点的手</h3>
+      <p>在 QVHighlights 的一段视频中，一只手在 59–66 秒指向树林里的红色结构。匹配 canvas 预算下，两种策略在事件期间都没有 I-anchor；Readiness 在一张 66 块的 P-canvas 中只覆盖 26/66 个位置、重复热点 40 次，漏掉手并预测 100–102 秒（IoU 0.00）；APC 覆盖 66/66，保留手并预测 60–66 秒（IoU 0.86）。</p>
       <figure class="analysis-figure" id="pointing-figure">
         <div class="fig-frame scrollable" style="--fig-min: 700px">
-          <img src="assets/figures/pointing-gesture.svg" width="1060" height="394" loading="lazy" alt="Pointing-gesture case study in three panels: the source grid shows Readiness covering 26 of 66 locations with hotspot repeats and omitting the hand, while APC covers all 66 locations; predictions place the gesture at 100 to 102 seconds for Readiness and 60 to 66 seconds for APC against a ground truth of 59 to 66 seconds; a foliage replay shows global Top-K selecting the cyan cell in 13 of 13 frames and APC selecting it once at 61.63 seconds." />
+          <img src="assets/figures/pointing-gesture.svg" width="1060" height="394" loading="lazy" alt="三面板的指点手势案例：源网格显示 Readiness 覆盖 66 个位置中的 26 个、热点重复且漏掉了手，而 APC 覆盖全部 66 个位置；预测结果显示 Readiness 把事件定位在 100 到 102 秒，APC 定位在 60 到 66 秒，真实标注为 59 到 66 秒；树叶回放显示全局 Top-K 在 13 帧中全部选中青色格，而 APC 只在 61.63 秒选中一次。" />
         </div>
-        <figcaption><strong>Figure 6.</strong> Localizing a pointing gesture in QVHighlights. (a) The 66 blocks of each P-canvas are mapped to their source locations; orange labels count how often five example locations are selected. (b) Full-clip predictions against the annotated gesture (59–66 s). (c) In a separate replay of identical frames and scores, global Top-\(K\) picks the cyan foliage cell in all 13 frames, while APC picks it once at 61.63 s. <a class="fig-open" href="assets/figures/pointing-gesture.svg" target="_blank" rel="noopener">Open figure ↗</a></figcaption>
+        <figcaption><strong>图 6.</strong> 在 QVHighlights 中定位一个指点手势。(a) 把每张 P-canvas 的 66 个块映射回它们的源位置；橙色标签统计五个示例位置被选中的次数。(b) 全片段预测与标注手势（59–66 秒）的对比。(c) 在相同帧与相同分数的一次独立回放中，全局 Top-\(K\) 在全部 13 帧中都选中青色树叶格，而 APC 只选中一次（61.63 秒）。<a class="fig-open" href="assets/figures/pointing-gesture.svg" target="_blank" rel="noopener">查看原图 ↗</a></figcaption>
       </figure>
-      <p>That replay isolates the mechanism: with identical frames and bit-cost scores, global Top-\(K\) spends a slot on the same patch of swaying foliage in 13/13 frames, displacing the hand, whereas APC selects that cell once (1/13) and preserves the rest of the scene. Across all 239 short-event QVHighlights queries where both policies rely exclusively on P-blocks during the event, APC covers more spatial locations in 182 of 239 cases (76%), raising mean event-grid coverage from 38.3% to 54.9%.</p>
+      <p>在帧与编码代价分数完全相同的回放中，全局 Top-\(K\) 在 13/13 帧中重复选中同一片树叶、挤掉了手，而 APC 只选该格一次（1/13）。在全部 239 个两种策略都只依赖 P-block 的 QVHighlights 短事件问题中，APC 有 182 个（76%）覆盖更多空间位置，平均事件网格覆盖率从 38.3% 提高到 54.9%。</p>
 
-      <h3 id="latency">Streaming latency: keeping every frame on time</h3>
-      <p>Public streaming benchmarks mostly elicit short replies at 1 fps, where blocking generation finishes inside a one-second frame gap and hides its perception lag. To see how the system scales, we benchmark OV2.5-4B and OV2.5-9B on a single A800-80GB GPU with identical weights, vLLM runtime and visual budget (32 visual tokens per frame, 100K pixels), comparing fork-and-commit with an optimistic serial baseline that queues incoming frames during decoding without memory re-prefill. We sweep reply length from 16 to 2,048 tokens at 1 fps, then hold replies at 128 tokens and raise the input rate from 1 to 20 fps.</p>
+      <h3 id="latency">fork-and-commit：让每一帧都准点到达</h3>
+      <p>公开流式基准多为 1 fps 短回复，阻塞生成的感知滞后会被 1 秒帧间隔掩盖。我们在单张 A800-80GB GPU 上，以相同权重、vLLM 运行时与视觉预算（每帧 32 个视觉 token、100K 像素）对比 fork-and-commit 与串行基线（解码期间帧排队、无需重预填充）。先在 1 fps 下把回复长度从 16 扫到 2,048 个 token，再固定 128 个 token、把输入帧率从 1 提高到 20 fps。</p>
 
       <figure class="analysis-figure" id="latency-figure">
         <div class="lat-controls">
-          <div class="seg" id="lat-model" role="group" aria-label="Model size">
+          <div class="seg" id="lat-model" role="group" aria-label="模型规模">
             <button type="button" data-model="4B" aria-pressed="false">OV2.5-4B</button>
             <button type="button" data-model="9B" aria-pressed="true">OV2.5-9B</button>
           </div>
           <div class="lat-slider">
-            <label for="lat-len">Reply length</label>
+            <label for="lat-len">回复长度</label>
             <input id="lat-len" type="range" min="0" max="7" step="1" value="7" aria-describedby="lat-len-out" />
-            <output id="lat-len-out" for="lat-len">2,048 tokens</output>
+            <output id="lat-len-out" for="lat-len">2,048 个 token</output>
           </div>
         </div>
         <div class="fig-frame lat-frame">
-          <div class="lat-readout" aria-live="polite">
-            <div><span>Fork-and-commit · peak delay</span><strong id="lat-fork-val">187 ms</strong><em id="lat-fork-late">0 late frames</em></div>
-            <div><span>Wait for reply · peak delay</span><strong id="lat-serial-val">25.2 s</strong><em id="lat-serial-late">26 late frames</em></div>
-            <div class="lat-ratio"><span>Peak frame delay</span><strong id="lat-ratio-val">135× lower</strong><em id="lat-ratio-sub">peak delay than waiting for the reply</em></div>
+          <div class="lat-panel-head">
+            <div class="lat-panel-title">峰值帧延迟 <span>· 1 fps，对数刻度；虚线为 1 s 帧间隔</span></div>
+            <div class="lat-badge" aria-live="polite"><strong id="lat-ratio-val">低 135×</strong><span id="lat-ratio-sub">峰值延迟 · 相比等待回复</span></div>
           </div>
-          <div class="lat-scroll scrollable" tabindex="0" role="region" aria-label="Peak frame delay chart">
-            <svg id="lat-chart" class="lat-svg" viewBox="0 0 880 264" role="img" aria-labelledby="lat-chart-title lat-chart-desc">
-              <title id="lat-chart-title">Peak frame delay for fork-and-commit and wait-for-reply</title>
-              <desc id="lat-chart-desc">Horizontal bars on a logarithmic time axis for the selected model and reply length at one frame per second.</desc>
+          <div class="lat-scroll scrollable" tabindex="0" role="region" aria-label="峰值帧延迟图">
+            <svg id="lat-chart" class="lat-svg" viewBox="0 0 880 142" role="img" aria-labelledby="lat-chart-title lat-chart-desc">
+              <title id="lat-chart-title">fork-and-commit 与等待回复的峰值帧延迟</title>
+              <desc id="lat-chart-desc">所选模型与回复长度在 1 fps 下的对数时间轴水平条形图。</desc>
             </svg>
           </div>
-          <p class="lat-note">One frame per second; 100K pixels, 32 visual tokens per frame; the dashed line marks the 1 s frame interval. Slider steps follow the tested reply lengths.</p>
-        </div>
 
-        <div class="lat-subhead">
-          <h4>Late frames as the input rate rises</h4>
-          <div class="lat-legend" aria-label="Legend">
-            <span><i style="--sw: var(--x-deep)"></i>9B fork-and-commit</span>
-            <span><i style="--sw: var(--x-mid)"></i>4B fork-and-commit</span>
-            <span><i style="--sw: var(--w-deep)"></i>9B wait for reply</span>
-            <span><i style="--sw: var(--w-mid)"></i>4B wait for reply</span>
+          <div class="lat-divider" aria-hidden="true"></div>
+
+          <div class="lat-subhead">
+            <div class="lat-panel-title">输入帧率升高时的迟到帧数 <span>· 128-token 回复</span></div>
+            <div class="lat-legend" aria-label="图例">
+              <span><i style="--sw: var(--x-deep)"></i>9B fork-and-commit</span>
+              <span><i style="--sw: var(--x-mid)"></i>4B fork-and-commit</span>
+              <span><i style="--sw: var(--w-deep)"></i>9B 等待回复</span>
+              <span><i style="--sw: var(--w-mid)"></i>4B 等待回复</span>
+            </div>
           </div>
-        </div>
-        <div class="fig-frame lat-fps-frame">
-          <div class="lat-scroll scrollable" tabindex="0" role="region" aria-label="Late frames versus input frame rate chart">
-            <svg id="lat-fps-chart" class="lat-svg" viewBox="0 0 880 280" role="img" aria-labelledby="lat-fps-title lat-fps-desc">
-              <title id="lat-fps-title">Late frames per 128-token reply versus input frame rate</title>
-              <desc id="lat-fps-desc">Line chart from 1 to 20 frames per second. Fork-and-commit stays at zero late frames through 15 fps on both models; wait-for-reply climbs to 65 late frames on 4B and 98 on 9B at 20 fps.</desc>
+          <div class="lat-scroll scrollable" tabindex="0" role="region" aria-label="迟到帧数随输入帧率变化图">
+            <svg id="lat-fps-chart" class="lat-svg" viewBox="0 0 880 236" role="img" aria-labelledby="lat-fps-title lat-fps-desc">
+              <title id="lat-fps-title">每次 128-token 回复的迟到帧数随输入帧率变化</title>
+              <desc id="lat-fps-desc">1 到 20 帧/秒的折线图。两个模型的 fork-and-commit 在 15 fps 以内迟到帧数始终为零；等待回复在 20 fps 时 4B 升至 65 帧、9B 升至 98 帧迟到。</desc>
             </svg>
           </div>
+          <p class="lat-note">每秒一帧；100K 像素，每帧 32 个视觉 token；滑块步进对应实际测试的回复长度。迟到帧指延迟超过帧间隔的帧。</p>
         </div>
-        <figcaption><strong>Figure 7.</strong> Streaming perception latency on OV2.5-4B and OV2.5-9B (single A800-80GB GPU, median of three runs). Top: drag the slider to change reply length at 1 fps; serial blocking climbs to 16.4 s (4B) and 25.2 s (9B) while fork-and-commit stays within 119–187 ms with zero late frames. Bottom: late frames per 128-token reply across 1–20 fps, where a frame is late when its delay exceeds the frame interval; both fork-and-commit curves stay at zero through 15 fps.</figcaption>
+        <figcaption><strong>图 7.</strong> OV2.5-4B 与 OV2.5-9B 的流式感知延迟（单张 A800-80GB GPU，三次运行的中位数）。上图：拖动滑块改变 1 fps 下的回复长度；串行阻塞在 4B 上最高升到 16.4 s、9B 上达到 25.2 s，而 fork-and-commit 始终在 119–187 ms 以内，且没有迟到帧。下图：1–20 fps 下每次 128-token 回复的迟到帧数；当某帧的延迟超过帧间隔时记为迟到；两条 fork-and-commit 曲线在 15 fps 以内都保持为零。</figcaption>
       </figure>
 
-      <p><strong>Decoupling perception from reply length.</strong> At 1 fps, serial blocking stays hidden only for replies up to 64 tokens; once decoding outlasts the one-second frame interval, frame delay grows linearly with output length, reaching 16.4 s on 4B and 25.2 s on 9B at 2,048 tokens (16 and 26 late frames). Fork-and-commit removes the bottleneck by letting the parent stream keep ingesting incoming frames concurrently (43–49 ms per step) while the child decodes, then folding the finished reply back in a single commit prefill. Peak delay stays bounded at 119 ms on 4B and 187 ms on 9B — 135–137× lower than serial blocking — with zero late frames across the sweep and under 3% decoding-time overhead. For very short replies the picture reverses slightly: at 64 tokens both approaches finish before the next frame, and waiting is about 10 ms faster (38 ms vs 47 ms).</p>
-      <p><strong>Sustaining real-time perception at high frame rates.</strong> Raising the input rate compresses the per-frame budget and amplifies queuing under serial blocking. Through 15 fps, fork-and-commit records zero late frames on both 4B and 9B, whereas serial blocking accumulates up to 30 and 47 late frames per 128-token reply. At 20 fps (a 50 ms frame interval), where per-step parent execution approaches the single-frame budget on 9B, fork-and-commit still cuts late frames per reply from 65 to 0 on 4B and from 98 to 17 on 9B.</p>
-    </section>
-
-    <!-- ── Conclusion ───────────────────────────────────────────── -->
-    <section class="paper-section" id="conclusion">
-      <h2>Conclusion and limitations</h2>
-      <div class="academic-copy">
-        <p><strong>Video is a continuous, spatially complete stream, and LLaVA-OneVision-2.5 treats it that way.</strong> Adaptive Peak-Canvas turns each second into a spatiotemporal mosaic with an exact token budget and full spatial coverage; fork-and-commit keeps watching while an answer is written; and a unified sequence format with SBFL lets offline QA and streaming interaction train together on one set of weights. At 4B and 9B the family leads open models across offline video understanding, live streaming and spatial reasoning, while cutting visual tokens by up to 24.1× at matched accuracy and peak perception delay by 135–137×. Continuous perception is the next step toward multimodal agents that stay with a changing world.</p>
-      </div>
-      <div class="discussion-box">
-        <p><strong>Limitations and scope.</strong> End-to-end gains over Qwen3.5 and the streaming baselines reflect the whole vision pathway and training recipe, not APC in isolation; the matched 4B ablations are what isolate it. On offline video, DIVE-Bench Motion and Moment-Video stay on par with or slightly below Qwen3.5-9B, and VideoChat3-4B leads VSTAT and DIVE-Bench Motion at 4B. On text-heavy images, OCRBench and DocVQA trail Qwen3.5, likely because each visual token merges a 48 × 48-pixel region. Latency is measured on one A800-80GB GPU with vLLM, 32 visual tokens per frame and 100K pixels; the input-rate sweep stops at 20 fps, where OV2.5-9B still sees 17 late frames per 128-token reply under fork-and-commit. The codec can read at up to 30 fps, but meeting every deadline at that rate was not measured here.</p>
-      </div>
+      <p><strong>把感知与回复长度解耦。</strong>在 1 fps 下，串行阻塞只在回复不超过 64 个 token 时不暴露；解码超过 1 秒后，帧延迟随输出长度线性增长，2,048 个 token 时 4B 达 16.4 s、9B 达 25.2 s（16 与 26 帧迟到）。Fork-and-commit 让父流在子模型解码时并发摄入新帧（每步 43–49 ms），完成后一次提交折返：峰值延迟保持在 4B 的 119 ms 与 9B 的 187 ms（低 135–137×），全扫描零迟到帧，解码开销低于 3%。64 个 token 时两者都能在下一帧前完成，等待反而快约 10 ms（38 对 47 ms）。</p>
+      <p><strong>在高帧率下维持实时感知。</strong>提高输入帧率会压缩每帧预算并放大排队效应。到 15 fps 为止，fork-and-commit 在 4B 与 9B 上均无迟到帧，串行阻塞最多累积 30 与 47 帧。20 fps（帧间隔 50 ms）下，9B 单步父流已接近单帧预算，但 fork-and-commit 仍把每次回复的迟到帧从 4B 的 65 降到 0、9B 的 98 降到 17。</p>
     </section>
 
     <!-- ── References ───────────────────────────────────────────── -->
     <section class="paper-section reference-list" id="references">
-      <h2>References</h2>
+      <h2>参考文献</h2>
       <ol class="ref-items">
         <li class="ref-item">
           <div class="ref-head">
             <span class="ref-num">[1]</span>
             <div>
               <span class="ref-title">LLaVA-OneVision-2.5: Towards Codec-Native Full-Frame-Rate Streaming Intelligence</span>
-              <span class="ref-venue">LLaVA-OneVision community, EvolvingLMMs Lab · Technical report, December 2026</span>
+              <span class="ref-venue">LLaVA-OneVision 社区，EvolvingLMMs Lab · 技术报告，2026 年 12 月</span>
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-1">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-1">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-1">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-1" hidden>@misc{llavaonevision25_2026,
@@ -585,7 +492,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-2">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-2">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-2">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-2" hidden>@article{an2026llavaov2,
@@ -604,7 +511,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-3">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-3">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-3">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-3" hidden>@inproceedings{tang2026onevisionencoder,
@@ -619,11 +526,11 @@
             <span class="ref-num">[4]</span>
             <div>
               <a class="ref-title" href="https://qwenlm.github.io/blog/qwen3.5/" target="_blank" rel="noopener noreferrer">Qwen3.5: Towards Native Multimodal Agents</a>
-              <span class="ref-venue">Qwen Team · Qwen technical blog, 2026</span>
+              <span class="ref-venue">Qwen 团队 · Qwen 技术博客，2026</span>
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-4">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-4">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-4">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-4" hidden>@misc{qwenteam2026qwen35,
@@ -643,7 +550,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-5">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-5">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-5">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-5" hidden>@article{wang2026mossvl,
@@ -662,7 +569,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-6">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-6">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-6">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-6" hidden>@article{li2026videochat3,
@@ -681,7 +588,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-7">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-7">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-7">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-7" hidden>@article{yao2026joyaivl,
@@ -700,7 +607,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-8">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-8">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-8">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-8" hidden>@article{yang2026magevl,
@@ -719,7 +626,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-9">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-9">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-9">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-9" hidden>@article{liu2026univia,
@@ -739,7 +646,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-10">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-10">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-10">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-10" hidden>@inproceedings{lin2017focal,
@@ -758,7 +665,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-11">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-11">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-11">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-11" hidden>@inproceedings{zhang2025timelens,
@@ -778,7 +685,7 @@
             </div>
             <div class="ref-actions">
               <button class="ref-btn" type="button" aria-expanded="false" aria-controls="bib-12">BibTeX</button>
-              <button class="ref-btn" type="button" data-copy="bib-12">Copy</button>
+              <button class="ref-btn" type="button" data-copy="bib-12">复制</button>
             </div>
           </div>
           <pre class="ref-bib" id="bib-12" hidden>@inproceedings{li2025ovobench,
@@ -789,12 +696,12 @@
 }</pre>
         </li>
       </ol>
-      <p class="experiment-note">The full reference list, benchmark citations and appendix appear in the <a href="assets/paper.pdf" target="_blank" rel="noopener noreferrer">technical report (PDF)</a>.</p>
+      <p class="experiment-note">完整参考文献列表、基准引用与附录见<a href="assets/paper.pdf" target="_blank" rel="noopener noreferrer">技术报告（PDF）</a>。</p>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>LLaVA-OneVision-2.5 · <a href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a> · Figures are from the technical report; tables and the streaming-latency explorer use its released results. <a href="#top">Back to top ↑</a></p>
+    <p>LLaVA-OneVision-2.5 · <a href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a> · 图片来自技术报告；表格与流式延迟浏览器使用其公开结果。<a href="#top">返回顶部 ↑</a></p>
   </footer>
 </body>
 </html>
