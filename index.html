@@ -16,7 +16,6 @@
   <link rel="stylesheet" href="style.css" />
   <script defer src="assets/vendor/katex/katex.min.js"></script>
   <script defer src="assets/vendor/katex/contrib/auto-render.min.js"></script>
-  <script defer src="assets/vendor/three/three.min.js"></script>
   <script defer src="pareto-data.js"></script>
   <script defer src="pareto.js"></script>
   <script defer src="ppl.js"></script>
@@ -42,12 +41,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
         <span>研究</span>
       </a>
-      <h1 class="hero-title">LLaVA-OneVision-2.5：迈向<span class="nowrap">编解码原生</span>、<span class="nowrap">全帧率</span>的流式智能</h1>
-      <p class="hero-authors"><span class="author-me">LLaVA-OneVision 社区</span> · <a href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a> · 技术报告 · 2026 年 12 月 16 日</p>
+      <h1 class="hero-title"><span class="hero-model">LLaVA-OneVision-2.5<span>：</span></span>迈向<span class="nowrap">编解码原生</span>、<span class="nowrap">全帧率</span>的流式智能</h1>
+      <p class="hero-authors"><span class="author-me">LLaVA-OneVision 社区</span> · <a href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a><span class="hero-date"><span> · </span>技术报告 · 2026 年 12 月 16 日</span></p>
       <p class="hero-deck">高帧率视觉感知对 computer-use agents 与具身智能至关重要。例如，GPT-6.3 Astra 已经能够直接从视频中感知运动，并以更高帧率回看关键时刻；这要求模型既能高效编码密集的视觉输入，又能在生成回复时保持连续感知。为此，我们提出 <strong>LLaVA-OneVision-2.5（OV2.5）</strong>——一个多模态模型家族，以同一套权重统一离线与流式视频理解，并借助编解码原生 token 化支持最高 30 fps 的全帧率流式输入。</p>
       <div class="paper-actions">
         <span class="pa-label">资源</span>
-        <a class="pa-ghost" href="https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-2.5-Streaming-Data" target="_blank" rel="noopener noreferrer">流式数据</a>
+        <a class="pa-primary" href="https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-2.5-Streaming-Data" target="_blank" rel="noopener noreferrer">流式数据</a>
         <a class="pa-ghost" href="https://github.com/EvolvingLMMs-Lab/OneVision-Encoder" target="_blank" rel="noopener noreferrer">OneVision Encoder</a>
         <a class="pa-ghost" href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a>
       </div>
@@ -82,6 +81,19 @@
             <span><i class="pl-key pl-qw"><b></b></i>Qwen3.5-9B（均匀帧）</span>
             <span><i class="pl-key pl-gain"></i>Codec 增益</span>
             <span class="pareto-hint">悬停查看数据点详情</span>
+          </div>
+          <div class="pareto-mobile" hidden>
+            <div class="pm-nav">
+              <button type="button" aria-label="上一个基准">‹</button>
+              <select aria-label="选择图 1 的基准"></select>
+              <button type="button" aria-label="下一个基准">›</button>
+            </div>
+            <svg class="pm-chart" role="img" aria-label="每段视频的平均视觉 token 数与分数"></svg>
+            <div class="pm-data">
+              <button type="button" aria-label="上一个数据点">‹</button>
+              <output></output>
+              <button type="button" aria-label="下一个数据点">›</button>
+            </div>
           </div>
           <div class="lat-scroll scrollable" id="pareto-scroll" tabindex="0" role="region" aria-label="Token 效率帕累托面板">
             <div class="pareto-stage" id="pareto-stage">
@@ -383,6 +395,11 @@
             <div id="ppl-plot" role="slider" tabindex="0" aria-label="训练步数，使用左右方向键查看各检查点的 ΔPPL" aria-valuemin="0" aria-valuemax="4497" aria-valuenow="4497">
               <svg aria-hidden="true"></svg>
               <div class="ppl-tip" hidden></div>
+            </div>
+            <div class="ppl-stepper">
+              <button type="button" aria-label="上一个训练步">‹</button>
+              <button type="button">查看末步</button>
+              <button type="button" aria-label="下一个训练步">›</button>
             </div>
           </div>
         </div>
@@ -704,7 +721,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>LLaVA-OneVision-2.5 · <a href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a> · 图片来自技术报告；表格与流式延迟浏览器使用其公开结果。<a href="#top">返回顶部 ↑</a></p>
+    <p>LLaVA-OneVision-2.5 · <a href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab</a> · 图表与实验数据来自技术报告。<a href="#top">返回顶部 ↑</a></p>
   </footer>
 </body>
 </html>

@@ -9,6 +9,8 @@
   const tip = plot.querySelector('.ppl-tip');
   const original = document.getElementById('ppl-original');
   const interactive = document.getElementById('ppl-interactive');
+  const stepper = interactive.querySelector('.ppl-stepper');
+  const [prev, reset, next] = stepper.querySelectorAll('button');
   // Step, Readiness-trained ΔPPL, APC-trained ΔPPL. Step 0 is shared.
   const rows = [
     [0, -0.013815, -0.013815],
@@ -163,6 +165,9 @@
 
   function select(index, show = true) {
     selected = index;
+    prev.disabled = index === 0;
+    next.disabled = index === last;
+    reset.textContent = show ? '收起数值' : '查看末步';
     const row = rows[index];
     const step = `第 ${stepText(row[0])} 步`;
     const items = index ? series : shared;
@@ -194,6 +199,7 @@
   }
   function hide() {
     tip.hidden = true;
+    reset.textContent = '查看末步';
     overlay.replaceChildren();
   }
 
@@ -206,8 +212,11 @@
   plot.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hide(); });
   plot.addEventListener('pointercancel', hide);
   plot.addEventListener('focus', () => select(selected));
-  plot.addEventListener('blur', hide);
-  document.addEventListener('pointerdown', e => { if (!tip.hidden && !plot.contains(e.target)) hide(); });
+  prev.addEventListener('click', () => select(selected - 1));
+  next.addEventListener('click', () => select(selected + 1));
+  reset.addEventListener('click', () => tip.hidden ? select(last) : hide());
+  plot.addEventListener('blur', e => { if (!stepper.contains(e.relatedTarget)) hide(); });
+  document.addEventListener('pointerdown', e => { if (!tip.hidden && !interactive.contains(e.target)) hide(); });
   plot.addEventListener('keydown', e => {
     if (e.key === 'Escape') return hide();
     const target = { ArrowLeft: selected-1, ArrowDown: selected-1, ArrowRight: selected+1, ArrowUp: selected+1, Home: 0, End: last }[e.key];

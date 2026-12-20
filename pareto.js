@@ -2,7 +2,7 @@
    Ten orthographic 2D panels: log-x mean visual tokens vs. score, frontier
    lines, a vertex-alpha gain fill, matched-budget arrows, and canvas-texture
    labels. A shared HTML overlay handles point inspection on both renderers. */
-(function () {
+(function initPareto() {
   'use strict';
 
   var DATA = window.OV25_PARETO;
@@ -12,6 +12,124 @@
   var fallback = document.getElementById('pareto-fallback');
   var THREE = window.THREE;
   if (!DATA || !canvas || !stage) return;
+
+  const mobile = document.querySelector('.pareto-mobile');
+  if (mobile.hidden) bindMobile(mobile);
+  const narrow = window.matchMedia('(max-width: 895px)');
+  if (narrow.matches) {
+    // Avoid allocating the WebGL scene on phones. Initialise it once if widened.
+    narrow.addEventListener('change', initPareto, { once: true });
+    return;
+  }
+
+  function bindMobile(view) {
+    const nav = view.querySelector('.pm-nav');
+    const picker = nav.querySelector('select');
+    const svg = view.querySelector('svg');
+    const output = view.querySelector('output');
+    const controls = view.querySelector('.pm-data');
+    DATA.forEach((panel, i) => picker.add(new Option(`${i+1} / ${DATA.length}　${panel.title}`, i)));
+    let points = [], selected = -1, start, cursor;
+
+    function readPoint(index) {
+      selected = (index + points.length) % points.length;
+      const { x, y, model, values: [tokens, score, config] } = points[selected];
+      cursor.setAttribute('cx', x);
+      cursor.setAttribute('cy', y);
+      cursor.setAttribute('stroke', model === 'ov' ? '#0b63ce' : '#b35f00');
+      const name = model === 'ov' ? 'OV2.5-9B' : 'Qwen3.5-9B';
+      output.innerHTML = `<b class="pm-${model}">${name} · ${score.toFixed(2)} 分</b><br>${tokens.toLocaleString('en-US')} tokens · ${config}`;
+    }
+
+    function draw() {
+      const w = svg.clientWidth;
+      if (!w) return;
+      const panel = DATA[picker.selectedIndex];
+      const { ov, qw, match, xlim, ylim } = panel;
+      const left = 33, right = w - 20, bottom = Math.round(Math.min(w * .65, 252));
+      const X = n => left + Math.log(n / xlim[0]) / Math.log(xlim[1] / xlim[0]) * (right-left);
+      const Y = n => bottom - (n-ylim[0]) / (ylim[1]-ylim[0]) * (bottom-30);
+      const ratio = (match.ge ? '≥' : '') + match.ratio.toFixed(1) + '×';
+      svg.setAttribute('viewBox', `0 0 ${w} ${bottom+47}`);
+      svg.setAttribute('aria-label', `${panel.title}，基线与 OV 的 token 预算比 ${ratio}，轻触数据点查看数值`);
+      const parts = [
+        `<text x="3" y="15">分数</text>`,
+        `<text x="${right}" y="15" text-anchor="end" class="pm-ov">预算比 ${ratio}</text>`,
+        `<path d="M${left} 30V${bottom}H${right}" stroke="#aeb8c3" fill="none"/>`,
+        `<text x="${w/2}" y="${bottom+41}" text-anchor="middle">每段视频平均视觉 token 数（对数）</text>`
+      ];
+      for (const t of panel.xticks) {
+        parts.push(`<text x="${X(t)}" y="${bottom+16}" text-anchor="middle">${fmtK(t)}</text>`);
+      }
+      for (const t of panel.yticks) {
+        parts.push(`<path d="M${left} ${Y(t)}H${right}" stroke="#dbe3ec" stroke-dasharray="3 3"/>`,
+          `<text x="${left-7}" y="${Y(t)+4}" text-anchor="end">${t}</text>`);
+      }
+      // Use both series' actual breakpoints within their shared budget range.
+      const lo = Math.max(ov[0][0], qw[0][0]);
+      const hi = Math.min(ov[ov.length-1][0], qw[qw.length-1][0]);
+      const xs = ov.concat(qw).map(p => p[0]).filter(x => x >= lo && x <= hi).sort((a,b) => a-b);
+      const edge = series => xs.map(x => `${X(x)},${Y(interpLog(series,x))}`);
+      const fill = edge(ov).concat(edge(qw).reverse());
+      parts.push(`<polygon points="${fill.join(' ')}" fill="#1783ff" opacity=".12"/>`);
+      const a = X(match.x), b = X(match.qx), y = Y(match.qy);
+      parts.push(`<path d="M${a} ${Y(match.y)}V${y}" stroke="#334155" stroke-dasharray="3 3"/>`,
+        `<path d="M${b} ${y}H${a}m6 -4l-6 4 6 4" fill="none" stroke="#334155" stroke-width="1.3"/>`);
+      points = [];
+      for (const model of ['ov','qw']) {
+        const color = model === 'ov' ? '#1783ff' : '#e8890c';
+        const series = panel[model].map(values => ({ model, values, x:X(values[0]), y:Y(values[1]) }));
+        points.push(...series);
+        const coords = series.map(p => `${p.x},${p.y}`).join(' ');
+        parts.push(`<polyline points="${coords}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round"/>`);
+        for (const p of series) {
+          parts.push(model === 'ov'
+            ? `<rect x="${p.x-4}" y="${p.y-4}" width="8" height="8" rx="1" stroke="white" fill="${color}"/>`
+            : `<circle cx="${p.x}" cy="${p.y}" r="4.5" stroke="white" fill="${color}"/>`);
+        }
+        const peak = series[series.length-1];
+        const dy = model === 'ov' ? -10 : 18;
+        parts.push(`<text x="${peak.x}" y="${peak.y+dy}" text-anchor="middle" class="pm-${model}">${peak.values[1].toFixed(2)}</text>`);
+      }
+      svg.innerHTML = parts.join('') + '<circle r="8" fill="none" stroke-width="2"/>';
+      cursor = svg.lastElementChild;
+      if (selected >= 0) readPoint(selected);
+      else output.innerHTML = '轻触数据点查看配置和分数<br>左右滑动切换基准';
+    }
+
+    function change(index) {
+      picker.selectedIndex = (index + DATA.length) % DATA.length;
+      selected = -1;
+      draw();
+    }
+    picker.addEventListener('change', () => change(picker.selectedIndex));
+    nav.firstElementChild.onclick = () => change(picker.selectedIndex - 1);
+    nav.lastElementChild.onclick = () => change(picker.selectedIndex + 1);
+    controls.firstElementChild.onclick = () => readPoint(selected < 0 ? points.length-1 : selected-1);
+    controls.lastElementChild.onclick = () => readPoint(selected+1);
+    svg.addEventListener('pointerdown', e => {
+      if (!e.isPrimary) return;
+      start = e;
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointercancel', () => { start = null; });
+    svg.addEventListener('pointerup', e => {
+      if (!start || e.pointerId !== start.pointerId) return;
+      const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)) {
+        return change(picker.selectedIndex + (dx < 0 ? 1 : -1));
+      }
+      if (Math.hypot(dx, dy) > 14) return;
+      const r = svg.getBoundingClientRect();
+      const distances = points.map(p => Math.hypot(e.clientX-r.left-p.x, e.clientY-r.top-p.y));
+      const nearest = Math.min(...distances);
+      if (nearest < 26) readPoint(distances.indexOf(nearest));
+    });
+    view.hidden = false;
+    new ResizeObserver(draw).observe(view);
+    draw();
+  }
 
   function showFallback() {
     var scroll = document.getElementById('pareto-scroll');
@@ -44,7 +162,15 @@
     });
     bindPoints(fallback, points, 504, 212.4, { ov: '#118573', qw: '#5078b1' });
   }
-  if (!THREE) { showFallback(); return; }
+  if (!THREE) {
+    // The mobile plot is native SVG and does not need the desktop renderer.
+    const vendor = document.createElement('script');
+    vendor.src = 'assets/vendor/three/three.min.js';
+    vendor.onload = () => window.THREE ? initPareto() : showFallback();
+    vendor.onerror = showFallback;
+    document.head.appendChild(vendor);
+    return;
+  }
 
   /* Logical design canvas (1 unit = 1 CSS px at desktop column width). */
   var W = 928, H = 334;

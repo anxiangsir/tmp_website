@@ -13,6 +13,56 @@
     });
   }
 
+  // Keep a single copy of each result. Small screens can switch the columns
+  // in place, including the larger and smaller baselines in the streaming table.
+  document.querySelectorAll('.bench-block .lov2-table').forEach(function (table) {
+    const scroller = table.parentElement;
+    const headers = [...table.tHead.rows[0].cells];
+    const controls = document.createElement('div');
+    controls.className = 'seg bench-switch';
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-label', table.getAttribute('aria-label') + '模型规模');
+    const groups = ['9B 组', '4B 组', '全部模型'];
+    const columns = headers.map((th, index) => {
+      if (index < 2) return '';
+      const name = th.textContent;
+      const split = name.lastIndexOf('-');
+      const size = document.createElement('span');
+      size.className = 'bench-size';
+      size.textContent = name.slice(split + 1);
+      const dash = document.createElement('span');
+      dash.className = 'bench-dash';
+      dash.textContent = '-';
+      th.replaceChildren(name.slice(0, split), dash, size);
+      return name.endsWith('-4B') ? 'small' : 'large';
+    });
+    for (const row of table.rows) {
+      for (const cell of row.cells) {
+        const group = columns[cell.cellIndex];
+        if (group) cell.classList.add('model-' + group);
+      }
+      if (row.parentElement === table.tHead) continue;
+      const group = document.createElement('span');
+      group.className = 'bench-group';
+      group.textContent = row.cells[1].textContent;
+      row.cells[0].appendChild(group);
+    }
+    function choose(i) {
+      scroller.dataset.models = ['large', 'small', 'all'][i];
+      scroller.scrollLeft = 0;
+      [...controls.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+    }
+    groups.forEach((label, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.addEventListener('click', () => choose(i));
+      controls.appendChild(button);
+    });
+    scroller.before(controls);
+    choose(0);
+  });
+
   /* ── References: BibTeX toggle and copy ───────────────────────── */
   document.querySelectorAll('.ref-btn[aria-controls]').forEach(function (btn) {
     btn.addEventListener('click', function () {
