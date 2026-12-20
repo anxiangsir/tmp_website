@@ -36,14 +36,13 @@ Everything is local: no build step, no external fonts or CDNs.
 | `assets/figures/apc-frames.webp` | Local photo atlas from `apc-overview.svg`: nine 240 × 160 thumbnails above three 720 × 480 source frames. The original SVG remains available as a fallback. |
 | `stream.js` | Responsive SVG timelines for duplex inference (Figure 3) and offline/online training (Figure 4). |
 | `assets/figures/stream-frames.webp` | Four columns of 180 × 120 crops from the paper figures: four rows of video frames, inference P-canvases, offline P-canvases, then online I- and P-canvases. Figure 4 also reuses the nine APC thumbnails. |
-| `assets/paper.pdf` | Compiled technical report (21 pages) |
 | `assets/figures/*.svg` | Vector figures exported from the paper's PDF figures (`token-pareto.svg` doubles as the Figure 1 fallback) |
 | `assets/vendor/katex/` | Local KaTeX 0.16.11 CSS, JS, auto-render and fonts |
 | `assets/vendor/three/` | Local three.js r128 UMD build |
 
 ## Content provenance
 
-- Prose, numbers, tables and captions follow the pulled `ov25` LaTeX sources (`sections/06_evaluation.tex`, `07_codec_ablation.tex`, `07_streaming_latency.tex`, etc.). `assets/paper.pdf` is compiled from the latest `main.tex`.
+- Prose, numbers, tables and captions follow the pulled `ov25` LaTeX sources (`sections/06_evaluation.tex`, `07_codec_ablation.tex`, `07_streaming_latency.tex`, etc.).
 - The latency results in the text come from `ov25/scripts/fig_streaming_latency/summary_tables.csv` (medians of three runs on one NVIDIA A800 80 GB GPU).
 - Figure 1 data is derived from `ov25/scripts/fig_codec_pareto/fig1_codec_pareto_points.csv`: each model's non-dominated frontier, data-hugging axis limits, ticks, the lowest tested codec budget reaching Qwen3.5-9B's best score (with `≥` when that budget is the smallest tested), and the token ratio. Panels (f) and (h) get extra lower y-margin so the ratio callout clears the Qwen frontier. The data fold under the figure is generated from the same arrays.
 - External resources: [Streaming Data](https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-2.5-Streaming-Data), [OneVision Encoder](https://github.com/EvolvingLMMs-Lab/OneVision-Encoder), [EvolvingLMMs Lab](https://github.com/EvolvingLMMs-Lab).
