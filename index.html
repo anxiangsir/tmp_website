@@ -19,6 +19,8 @@
   <script defer src="assets/vendor/three/three.min.js"></script>
   <script defer src="pareto-data.js"></script>
   <script defer src="pareto.js"></script>
+  <script defer src="ppl.js"></script>
+  <script defer src="pointing.js"></script>
   <script defer src="apc.js"></script>
   <script defer src="stream.js"></script>
   <script defer src="main.js"></script>
@@ -59,11 +61,10 @@
       <h2>为什么采样帧会误读视频</h2>
       <div class="academic-copy">
         <p>视频在时间上连续、空间完整，关键事件既可能发生在采样帧之间，也可能出现在画面安静的角落；均匀抽帧让视觉 token 随采样率线性增长，离线与实时场景都难以兼顾细节、长度与延迟。</p>
-        <p>为此，我们提出 <strong>LLaVA-OneVision-2.5（OV2.5）</strong>：一个多模态模型家族，以同一套权重统一离线与流式视频理解，最高以 30 fps 读取 codec 码流。核心是两项设计与一条训练准则：</p>
+        <p>为此，我们提出 <strong>LLaVA-OneVision-2.5（OV2.5）</strong>：一个多模态模型家族，以同一套权重统一离线与流式视频理解，最高以 30 fps 读取 codec 码流。模型有两项核心设计。</p>
         <ol class="contrib-list">
           <li><strong>Adaptive Peak-Canvas（APC）。</strong>按码流编码代价分配时间窗口，在每个空间位置选取峰值帧的块，在固定 token 预算下实现完整覆盖。</li>
           <li><strong>Fork-and-commit 双工推理。</strong>父流持续观看；触发后分叉出子解码器写出完整回答，再提交回记忆——作答不打断观看。</li>
-          <li><strong>分段平衡焦点损失（SBFL）。</strong>让离线问答与在线样本共享同一序列格式，以一套权重联合训练。</li>
         </ol>
       </div>
 
@@ -206,12 +207,12 @@
               <div class="eq-num">(5)</div>
             </div>
           </div>
-          <p>对 \(\tau_k\) 之前触发的每个更早响应 \(j\)，\(X_k\) 只在 \(\tau_j\) 保留触发 token，并在模拟生成延迟后插入对应记忆 \(M_j\)；到 \(\tau_k\) 尚未完成的回复省略。因此 \(A_k\) 前的前缀等于推理时子解码器看到的快照 \(S_{\tau_k}\)。损失只作用于 \(A_k\) 与活跃分段 \(\mathcal{W}_k\) 的控制 token：canvas、问题、插入记忆与更早的控制 token 都被掩码。把多响应对话按 \(\tau_k\) 拆成单样本，可保证训练实例看不到未来帧。</p>
+          <p>对 \(\tau_k\) 之前触发的每个更早响应 \(j\)，\(X_k\) 只在 \(\tau_j\) 保留触发 token，并在模拟生成延迟后插入对应记忆 \(M_j\)；到 \(\tau_k\) 尚未完成的回复省略。因此 \(A_k\) 前的前缀等于推理时子解码器看到的快照 \(S_{\tau_k}\)。把多响应对话按 \(\tau_k\) 拆成单样本，可保证训练实例看不到未来帧。</p>
 
       <figure class="analysis-figure flow-figure" id="training-figure">
         <noscript>
           <div class="fig-frame scrollable" style="--fig-min: 700px">
-            <img src="assets/figures/unified-training.svg" width="1008" height="486" loading="lazy" alt="离线与在线样本共享模型。离线监督答案，在线还监督当前分段内的静默与触发信号。" />
+            <img src="assets/figures/unified-training.svg" width="1008" height="486" loading="lazy" alt="离线与在线样本共享模型。离线监督答案，在线还监督何时静默、何时回答。" />
           </div>
         </noscript>
         <div class="fig-frame flow-diagram" hidden>
@@ -233,25 +234,8 @@
             <span><b class="flow-s">⟨s⟩</b>静默</span><span><b class="flow-r">⟨R⟩</b>触发</span>
           </div>
         </div>
-        <figcaption><strong>图 4.</strong> 离线和在线样本共享权重 \(\theta\)。两者都用交叉熵（CE）监督回答；在线样本还用 SBFL 监督当前分段内的静默与触发信号。<a class="fig-open" href="assets/figures/unified-training.svg" target="_blank" rel="noopener">论文原图 ↗</a></figcaption>
+        <figcaption><strong>图 4.</strong> 离线和在线样本共享权重 \(\theta\)。两类样本都训练模型生成回答，在线样本还训练模型判断何时回答。<a class="fig-open" href="assets/figures/unified-training.svg" target="_blank" rel="noopener">论文原图 ↗</a></figcaption>
       </figure>
-
-          <h4>分段平衡焦点损失（SBFL）</h4>
-          <p>为避免重复计算更早轮次，\(X_k\) 的控制损失只在活跃分段上计算：问题首次响应从问题到达步 \(t_k^{q}\) 开始，否则从上一个响应 \(\tau_{k'}\) 之后开始：</p>
-          <div class="eq-block">
-            <div class="eq-display">
-              <div class="eq-math">\[ \mathcal{W}_k = \{\, t \mid s_k \le t \le \tau_k \,\}, \qquad s_k = \begin{cases} t_k^{q}, & \text{first response to its query,} \\ \tau_{k'} + 1, & \text{otherwise.} \end{cases} \]</div>
-              <div class="eq-num">(6)</div>
-            </div>
-          </div>
-          <p>\(\mathcal{W}_k\) 内的步骤在证据不足前标为 \(\langle s\rangle\)，在触发步 \(\tau_k\) 标为 \(\langle R\rangle\)；多个问题重叠时，共享步骤在每个覆盖它的分段中分别监督。由于大多数步骤是远离触发点的容易静默，均匀监督会被平凡负样本主导。令 \(d_t^*\)、\(a_{k,j}^*\) 为目标控制与回答 token，\(L_k = |A_k|\)，\(p_t = p_\theta(d_t^* \mid H_t)\)，\(p_{k,j} = p_\theta(a_{k,j}^* \mid S_{\tau_k}, a_{k,&lt;j}^*)\)，SBFL 将控制 token 的分段类别平衡与焦点加权，同回答 token 的标准交叉熵结合：</p>
-          <div class="eq-block">
-            <div class="eq-display">
-              <div class="eq-math">\[ \mathcal{L}_{\mathrm{SBFL}}(X_k) = -\frac{1}{|\mathcal{W}_k| + L_k} \Biggl[\, \sum_{t \in \mathcal{W}_k} \alpha_{d_t^*}\,(1 - p_t)^{\gamma} \log p_t \;+\; \sum_{j=1}^{L_k} \log p_{k,j} \Biggr] \]</div>
-              <div class="eq-num">(7)</div>
-            </div>
-          </div>
-          <p>取 \(\gamma = 2\)。两类都出现时，对 \(c \in \{\langle s\rangle, \langle R\rangle\}\) 令 \(\alpha_c = |\mathcal{W}_k| / (2 n_c)\)，使两类各占焦点加权前的一半权重，且 \(\sum_{t \in \mathcal{W}_k} \alpha_{d_t^*} = |\mathcal{W}_k|\)；只有一类时 \(\alpha_c = 1\)。序列结束符与离线 QVA token 保持单位权重，打包后的 mini-batch 按被监督 token 总数归一化。</p>
 
     </section>
 
@@ -390,70 +374,92 @@
       <p>在同一个 4B 模型（OV2.5-4B 的视觉编码器与 projector + Qwen3.5-4B-Base）上，我们比较 OV2.0 <em>Readiness</em> 与 OV2.5 APC，并对齐锚点数 \(I\) 与 canvas 总数 \(C\) 以固定 token 预算。两者从同一冻结 ViT 预热检查点出发，在 79,800 个视频问答样本上用相同设置训练一个 epoch（4,497 步），每 64 步在 512 段留出视频上测量验证困惑度。</p>
       <p>固定权重、把输入从 Readiness 换成 APC，会在<strong>全部 143 个检查点</strong>上降低验证困惑度：第 4,497 步，Readiness 训练的模型得分从 1.2297 降到 1.2243（−0.0054），APC 训练后进一步降至 1.2177（−0.0066），<strong>总计降低 0.0120</strong>。</p>
       <figure class="analysis-figure" id="ppl-figure">
-        <div class="fig-frame" style="max-width: 720px; margin-inline: auto;">
-          <img src="assets/figures/input-effect-ppl.svg" width="1000" height="645" loading="lazy" alt="验证困惑度差值（APC 减 Readiness）随 4,497 个训练步变化的折线图。使用 APC 输入的 Readiness 训练曲线在每个检查点都低于零，最终约为 −0.005；APC 训练的曲线进一步下降，约为 −0.020。" />
+        <div class="fig-frame ppl-frame">
+          <img id="ppl-original" src="assets/figures/input-effect-ppl.svg" width="1000" height="645" loading="lazy" alt="APC 输入与 Readiness 输入的验证困惑度之差。两条曲线从共享预热检查点出发，全部 143 个差值都低于零。" />
+          <div id="ppl-interactive" hidden>
+            <div class="ppl-legend">
+              <span><i class="ppl-ready"></i>Readiness 训练</span>
+              <span><i class="ppl-apc"></i>APC 训练</span>
+              <span><i class="ppl-shared"></i>共享预热</span>
+            </div>
+            <div id="ppl-plot" role="slider" tabindex="0" aria-label="训练步数，使用左右方向键查看各检查点的 ΔPPL" aria-valuemin="0" aria-valuemax="4497" aria-valuenow="4497">
+              <svg aria-hidden="true"></svg>
+              <div class="ppl-tip" hidden></div>
+            </div>
+          </div>
         </div>
-        <figcaption><strong>图 5.</strong> 4B 消融中固定权重下的输入效应。143 个检查点无一例外都低于零，意味着 APC 输入带来更低的验证困惑度。<a class="fig-open" href="assets/figures/input-effect-ppl.svg" target="_blank" rel="noopener">查看原图 ↗</a></figcaption>
+        <figcaption><strong>图 5.</strong> 固定 4B 模型权重，比较两种输入的验证困惑度。每条曲线代表一种训练策略，ΔPPL 为 APC 输入的 PPL 减去 Readiness 输入的 PPL。全部 143 个检查点的差值均为负。悬停或轻触可查看从论文矢量图还原的数值。<a class="fig-open" href="output/figure5-delta-ppl-from-pdf.csv" download>下载数据 CSV ↓</a> · <a class="fig-open" href="assets/figures/input-effect-ppl.svg" target="_blank" rel="noopener">查看原图 ↗</a></figcaption>
       </figure>
 
       <h3>APC 空间覆盖：找到指点的手</h3>
       <p>在 QVHighlights 的一段视频中，一只手在 59–66 秒指向树林里的红色结构。匹配 canvas 预算下，两种策略在事件期间都没有 I-anchor；Readiness 在一张 66 块的 P-canvas 中只覆盖 26/66 个位置、重复热点 40 次，漏掉手并预测 100–102 秒（IoU 0.00）；APC 覆盖 66/66，保留手并预测 60–66 秒（IoU 0.86）。</p>
       <figure class="analysis-figure" id="pointing-figure">
-        <div class="fig-frame scrollable" style="--fig-min: 700px">
+        <div class="fig-frame scrollable" id="pointing-original" style="--fig-min: 700px">
           <img src="assets/figures/pointing-gesture.svg" width="1060" height="394" loading="lazy" alt="三面板的指点手势案例：源网格显示 Readiness 覆盖 66 个位置中的 26 个、热点重复且漏掉了手，而 APC 覆盖全部 66 个位置；预测结果显示 Readiness 把事件定位在 100 到 102 秒，APC 定位在 60 到 66 秒，真实标注为 59 到 66 秒；树叶回放显示全局 Top-K 在 13 帧中全部选中青色格，而 APC 只在 61.63 秒选中一次。" />
         </div>
-        <figcaption><strong>图 6.</strong> 在 QVHighlights 中定位一个指点手势。(a) 把每张 P-canvas 的 66 个块映射回它们的源位置；橙色标签统计五个示例位置被选中的次数。(b) 全片段预测与标注手势（59–66 秒）的对比。(c) 在相同帧与相同分数的一次独立回放中，全局 Top-\(K\) 在全部 13 帧中都选中青色树叶格，而 APC 只选中一次（61.63 秒）。<a class="fig-open" href="assets/figures/pointing-gesture.svg" target="_blank" rel="noopener">查看原图 ↗</a></figcaption>
+        <div class="fig-frame gesture" hidden>
+          <div class="gest-head">
+            <strong>(a) 空间覆盖</strong>
+            <div class="gest-key"><span>指点的手</span><span>树叶</span><span>未选中</span></div>
+          </div>
+          <div class="gest-panels">
+            <div>
+              <div class="gest-label"><strong>参考帧</strong><span>63.10 秒</span></div>
+              <div class="gest-grid" aria-label="参考帧"></div>
+            </div>
+            <div class="gest-ready">
+              <div class="gest-label"><strong>Readiness</strong><span>覆盖 26/66 · 重复 40 次</span></div>
+              <div class="gest-grid" aria-label="Readiness"></div>
+            </div>
+            <div class="gest-apc">
+              <div class="gest-label"><strong>APC</strong><span>覆盖 66/66 · 无重复</span></div>
+              <div class="gest-grid" aria-label="APC"></div>
+            </div>
+          </div>
+          <div class="gest-inspect">
+            <div class="gest-cells" aria-live="polite"></div>
+            <button type="button" class="gest-reset" hidden>取消固定</button>
+          </div>
+          <div class="gest-lower">
+            <div class="gest-time">
+              <div class="gest-head"><strong>(b) 手势时间定位</strong><span>时间（秒）</span></div>
+              <div class="gest-axis">
+                <div class="gest-names"><span>人工标注</span><span class="gest-ready">Readiness</span><span class="gest-apc">APC</span></div>
+                <div class="gest-tracks">
+                  <div class="gest-band"></div>
+                  <div class="gest-line"><b>59–66</b></div>
+                  <div class="gest-line gest-ready"><b>100–102</b></div>
+                  <div class="gest-line gest-apc"><b>60–66</b></div>
+                  <div class="gest-ticks" aria-hidden="true"><span>55</span><span>65</span><span>75</span><span>85</span><span>95</span><span>105</span></div>
+                  <div class="gest-cursor"></div>
+                  <input type="range" min="55" max="105" step="0.1" value="63.1" aria-label="查看指定时间的手势预测" />
+                </div>
+                <div class="gest-iou"><span>IoU</span><strong class="gest-ready">0.00</strong><strong class="gest-apc">0.86</strong></div>
+              </div>
+              <output class="gest-moment"></output>
+            </div>
+            <div class="gest-replay">
+              <div class="gest-head">
+                <strong>(c) 树叶格回放</strong>
+                <button type="button" class="gest-play">播放 13 帧</button>
+              </div>
+              <div class="gest-strip" role="group" aria-label="选择树叶回放帧"></div>
+              <div class="gest-counts"><span class="gest-ready">全局 Top-K　13/13 帧</span><span class="gest-apc">APC　1/13 帧</span></div>
+              <div class="gest-current">
+                <img width="48" height="48" alt="" />
+                <output></output>
+                <button type="button" aria-label="上一帧">‹</button>
+                <button type="button" aria-label="下一帧">›</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <figcaption><strong>图 6.</strong> 在 QVHighlights 中定位指点手势。(a) 将 P-canvas 的 66 个块映射回源网格，每格展示最接近 63.10 秒的入选图块。橙色标签标出五个示例位置的入选次数。(b) 阴影表示标注的手势区间，拖动时间线可对照预测。(c) 在独立回放中，两种策略使用相同的 13 帧和分数，APC 仅在 61.63 秒选中树叶格。<a class="fig-open" href="assets/figures/pointing-gesture.svg" target="_blank" rel="noopener">查看原图 ↗</a></figcaption>
       </figure>
       <p>在帧与编码代价分数完全相同的回放中，全局 Top-\(K\) 在 13/13 帧中重复选中同一片树叶、挤掉了手，而 APC 只选该格一次（1/13）。在全部 239 个两种策略都只依赖 P-block 的 QVHighlights 短事件问题中，APC 有 182 个（76%）覆盖更多空间位置，平均事件网格覆盖率从 38.3% 提高到 54.9%。</p>
 
       <h3 id="latency">fork-and-commit：让每一帧都准点到达</h3>
       <p>公开流式基准多为 1 fps 短回复，阻塞生成的感知滞后会被 1 秒帧间隔掩盖。我们在单张 A800-80GB GPU 上，以相同权重、vLLM 运行时与视觉预算（每帧 32 个视觉 token、100K 像素）对比 fork-and-commit 与串行基线（解码期间帧排队、无需重预填充）。先在 1 fps 下把回复长度从 16 扫到 2,048 个 token，再固定 128 个 token、把输入帧率从 1 提高到 20 fps。</p>
-
-      <figure class="analysis-figure" id="latency-figure">
-        <div class="lat-controls">
-          <div class="seg" id="lat-model" role="group" aria-label="模型规模">
-            <button type="button" data-model="4B" aria-pressed="false">OV2.5-4B</button>
-            <button type="button" data-model="9B" aria-pressed="true">OV2.5-9B</button>
-          </div>
-          <div class="lat-slider">
-            <label for="lat-len">回复长度</label>
-            <input id="lat-len" type="range" min="0" max="7" step="1" value="7" aria-describedby="lat-len-out" />
-            <output id="lat-len-out" for="lat-len">2,048 个 token</output>
-          </div>
-        </div>
-        <div class="fig-frame lat-frame">
-          <div class="lat-panel-head">
-            <div class="lat-panel-title">峰值帧延迟 <span>· 1 fps，对数刻度；虚线为 1 s 帧间隔</span></div>
-            <div class="lat-badge" aria-live="polite"><strong id="lat-ratio-val">低 135×</strong><span id="lat-ratio-sub">峰值延迟 · 相比等待回复</span></div>
-          </div>
-          <div class="lat-scroll scrollable" tabindex="0" role="region" aria-label="峰值帧延迟图">
-            <svg id="lat-chart" class="lat-svg" viewBox="0 0 880 142" role="img" aria-labelledby="lat-chart-title lat-chart-desc">
-              <title id="lat-chart-title">fork-and-commit 与等待回复的峰值帧延迟</title>
-              <desc id="lat-chart-desc">所选模型与回复长度在 1 fps 下的对数时间轴水平条形图。</desc>
-            </svg>
-          </div>
-
-          <div class="lat-divider" aria-hidden="true"></div>
-
-          <div class="lat-subhead">
-            <div class="lat-panel-title">输入帧率升高时的迟到帧数 <span>· 128-token 回复</span></div>
-            <div class="lat-legend" aria-label="图例">
-              <span><i style="--sw: var(--x-deep)"></i>9B fork-and-commit</span>
-              <span><i style="--sw: var(--x-mid)"></i>4B fork-and-commit</span>
-              <span><i style="--sw: var(--w-deep)"></i>9B 等待回复</span>
-              <span><i style="--sw: var(--w-mid)"></i>4B 等待回复</span>
-            </div>
-          </div>
-          <div class="lat-scroll scrollable" tabindex="0" role="region" aria-label="迟到帧数随输入帧率变化图">
-            <svg id="lat-fps-chart" class="lat-svg" viewBox="0 0 880 236" role="img" aria-labelledby="lat-fps-title lat-fps-desc">
-              <title id="lat-fps-title">每次 128-token 回复的迟到帧数随输入帧率变化</title>
-              <desc id="lat-fps-desc">1 到 20 帧/秒的折线图。两个模型的 fork-and-commit 在 15 fps 以内迟到帧数始终为零；等待回复在 20 fps 时 4B 升至 65 帧、9B 升至 98 帧迟到。</desc>
-            </svg>
-          </div>
-          <p class="lat-note">每秒一帧；100K 像素，每帧 32 个视觉 token；滑块步进对应实际测试的回复长度。迟到帧指延迟超过帧间隔的帧。</p>
-        </div>
-        <figcaption><strong>图 7.</strong> OV2.5-4B 与 OV2.5-9B 的流式感知延迟（单张 A800-80GB GPU，三次运行的中位数）。上图：拖动滑块改变 1 fps 下的回复长度；串行阻塞在 4B 上最高升到 16.4 s、9B 上达到 25.2 s，而 fork-and-commit 始终在 119–187 ms 以内，且没有迟到帧。下图：1–20 fps 下每次 128-token 回复的迟到帧数；当某帧的延迟超过帧间隔时记为迟到；两条 fork-and-commit 曲线在 15 fps 以内都保持为零。</figcaption>
-      </figure>
 
       <p><strong>把感知与回复长度解耦。</strong>在 1 fps 下，串行阻塞只在回复不超过 64 个 token 时不暴露；解码超过 1 秒后，帧延迟随输出长度线性增长，2,048 个 token 时 4B 达 16.4 s、9B 达 25.2 s（16 与 26 帧迟到）。Fork-and-commit 让父流在子模型解码时并发摄入新帧（每步 43–49 ms），完成后一次提交折返：峰值延迟保持在 4B 的 119 ms 与 9B 的 187 ms（低 135–137×），全扫描零迟到帧，解码开销低于 3%。64 个 token 时两者都能在下一帧前完成，等待反而快约 10 ms（38 对 47 ms）。</p>
       <p><strong>在高帧率下维持实时感知。</strong>提高输入帧率会压缩每帧预算并放大排队效应。到 15 fps 为止，fork-and-commit 在 4B 与 9B 上均无迟到帧，串行阻塞最多累积 30 与 47 帧。20 fps（帧间隔 50 ms）下，9B 单步父流已接近单帧预算，但 fork-and-commit 仍把每次回复的迟到帧从 4B 的 65 降到 0、9B 的 98 降到 17。</p>

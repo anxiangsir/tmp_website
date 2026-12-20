@@ -21,7 +21,6 @@ Everything is local: no build step, no external fonts or CDNs.
 - **Interactive method diagrams** (Figures 2–4): trace APC blocks, play or step through fork-and-commit, and switch the training target between the first and second answers. The original figures remain available through the caption links and as fallbacks.
 - **Three.js token-efficiency Pareto figure** (Figure 1, the first section right after the hero): ten WebGL panels rendered with three.js r128 (local `assets/vendor/three/three.min.js`) — log-x visual tokens vs. score, Pareto frontiers, blue vertex-alpha gain fill, matched-budget arrows and canvas-texture labels. Hover or tap a point for its config, token budget and score; a fold below lists the exact numbers, and the original vector figure is kept as a no-WebGL fallback.
 - **Three stacked benchmark tables** in Results — Offline video (24), Streaming video (14), Images (15) — with jump pills at the top. All tables on the page (Tables 1–5 and the Figure 1 data table) use one shared skin adapted from [llava_onevision2](https://www.anxiangsir.com/pages/llava_onevision2/): caption above with a bold table label, black top and bottom rules, 13 px hairline rows, a muted Group column with stronger group-top dividers, shaded highlighted columns (`col-hi`), blue best values (`.best`), and a sticky first column for the wide benchmark / data tables. Text-heavy comparison tables keep the same skin with wrapping cells.
-- **Streaming-latency explorer** (Figure 7): interactive reply-length sweep for 4B/9B plus the input-rate sweep, plotted from the paper's released measurements (`summary_tables.csv`).
 - **References** with BibTeX toggles and copy-to-clipboard buttons.
 
 ## Files
@@ -30,7 +29,7 @@ Everything is local: no build step, no external fonts or CDNs.
 | --- | --- |
 | `index.html` | All page content |
 | `style.css` | Design tokens and layout (system UI type, 960 px column, blue accent, dashed figure frames) |
-| `main.js` | KaTeX rendering, latency explorer, reference BibTeX/copy |
+| `main.js` | KaTeX rendering, reference BibTeX/copy |
 | `pareto.js` | Three.js renderer, reveal animation and hover tooltip for Figure 1 |
 | `pareto-data.js` | Frontiers, limits, ticks and matched budgets for the ten panels, derived from the paper's point CSV |
 | `apc.js` | Interactive Figure 2: window allocation, peak selection and animated P-canvas packing. Select a block in either grid or use the arrow keys to trace its origin and destination. |
@@ -45,6 +44,6 @@ Everything is local: no build step, no external fonts or CDNs.
 ## Content provenance
 
 - Prose, numbers, tables and captions follow the pulled `ov25` LaTeX sources (`sections/06_evaluation.tex`, `07_codec_ablation.tex`, `07_streaming_latency.tex`, etc.). `assets/paper.pdf` is compiled from the latest `main.tex`.
-- Latency data comes from `ov25/scripts/fig_streaming_latency/summary_tables.csv` (medians of three runs on one NVIDIA A800 80 GB GPU); the values are embedded in `main.js` so this folder is self-contained.
+- The latency results in the text come from `ov25/scripts/fig_streaming_latency/summary_tables.csv` (medians of three runs on one NVIDIA A800 80 GB GPU).
 - Figure 1 data is derived from `ov25/scripts/fig_codec_pareto/fig1_codec_pareto_points.csv`: each model's non-dominated frontier, data-hugging axis limits, ticks, the lowest tested codec budget reaching Qwen3.5-9B's best score (with `≥` when that budget is the smallest tested), and the token ratio. Panels (f) and (h) get extra lower y-margin so the ratio callout clears the Qwen frontier. The data fold under the figure is generated from the same arrays.
 - External resources: [Streaming Data](https://huggingface.co/datasets/mvp-lab/LLaVA-OneVision-2.5-Streaming-Data), [OneVision Encoder](https://github.com/EvolvingLMMs-Lab/OneVision-Encoder), [EvolvingLMMs Lab](https://github.com/EvolvingLMMs-Lab).

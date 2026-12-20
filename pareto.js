@@ -1,7 +1,7 @@
 /* Three.js rendering of the token-efficiency Pareto panels (Figure 1, headline result).
    Ten orthographic 2D panels: log-x mean visual tokens vs. score, frontier
    lines, a vertex-alpha gain fill, matched-budget arrows, and canvas-texture
-   labels. Renders on demand (resize / hover / one reveal animation). */
+   labels. A shared HTML overlay handles point inspection on both renderers. */
 (function () {
   'use strict';
 
@@ -20,6 +20,29 @@
     if (wrap) wrap.hidden = false;
     var legend = document.querySelector('.pareto-legend');
     if (legend) legend.style.display = 'none';
+
+    // The original SVG has its own margins and axis limits. In its 504 × 212.4
+    // viewBox each panel fits the two series' extrema to the same inner box.
+    var points = [];
+    DATA.forEach(function (panel, i) {
+      var left = 31.0565 + (i % 5) * 98.499;
+      var bottom = 88.7733 + Math.floor(i / 5) * 94.393;
+      var all = panel.ov.concat(panel.qw);
+      var tokens = all.map(function (p) { return p[0]; });
+      var scores = all.map(function (p) { return p[1]; });
+      var x0 = Math.min.apply(null, tokens), x1 = Math.max.apply(null, tokens);
+      var y0 = Math.min.apply(null, scores), y1 = Math.max.apply(null, scores);
+      ['ov', 'qw'].forEach(function (model) {
+        panel[model].forEach(function (p) {
+          points.push({
+            px: left + 60.1778 * Math.log(p[0] / x0) / Math.log(x1 / x0),
+            py: bottom - 53.3414 * (p[1] - y0) / (y1 - y0),
+            panel: panel, model: model, tokens: p[0], score: p[1], cfg: p[2]
+          });
+        });
+      });
+    });
+    bindPoints(fallback, points, 504, 212.4, { ov: '#118573', qw: '#5078b1' });
   }
   if (!THREE) { showFallback(); return; }
 
@@ -179,9 +202,6 @@
   function round1(v) {
     return (Math.round((v + 1e-9) * 10) / 10).toFixed(1);
   }
-  function fmtInt(v) {
-    return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  }
 
   /* ── build the ten panels ─────────────────────────────────────── */
   DATA.forEach(function (panel, idx) {
@@ -302,7 +322,7 @@
     addFrontier(qwf, 1.7, PAL.qw);
     addFrontier(ovf, 2.4, PAL.ov);
 
-    /* Frontier markers (groups so hover can scale them) */
+    /* Frontier markers */
     function addPoint(px, py, model, p, order) {
       var grp = new THREE.Group();
       grp.position.set(px, H - py, 0);
@@ -324,7 +344,7 @@
       grp.add(dot);
       scene.add(grp);
       popAnims.push({ g: grp, d: idx * 0.04 + 0.18 + order * 0.022 });
-      pickables.push({ px: px, py: py, panel: panel, model: model, tokens: p[0], score: p[1], cfg: p[2], g: grp });
+      pickables.push({ px: px, py: py, panel: panel, model: model, tokens: p[0], score: p[1], cfg: p[2] });
     }
     ovf.forEach(function (p, i) { addPoint(X(p[0]), Y(p[1]), 'ov', p, i); });
     qwf.forEach(function (p, i) { addPoint(X(p[0]), Y(p[1]), 'qw', p, i); });
@@ -475,28 +495,21 @@
   }
   resize();
 
-  /* Pause animation frames when tab is hidden; static fallback on context loss. */
+  var detachPoints = bindPoints(canvas, pickables, W, H, { ov: '#1783ff', qw: '#e8890c' });
   canvas.addEventListener('webglcontextlost', function (e) {
     e.preventDefault();
+    detachPoints();
     showFallback();
-  });
+  }, { once: true });
 
-  /* ── hover tooltip ────────────────────────────────────────────── */
-  var hovered = null;
-  function setHover(p) {
-    if (hovered === p) return;
-    if (hovered) hovered.g.scale.setScalar(1);
-    hovered = p;
-    if (hovered) hovered.g.scale.setScalar(1.65);
-  }
-
-  function fillTip(p) {
+  function fillTip(p, color) {
     if (!tip || !p) return;
     tip.textContent = '';
     var head = document.createElement('div');
     head.className = 'tip-head';
     var sw = document.createElement('i');
-    sw.style.background = p.model === 'ov' ? '#1783ff' : '#e8890c';
+    sw.style.background = color;
+    if (p.model === 'qw') sw.style.borderRadius = '50%';
     head.appendChild(sw);
     head.appendChild(document.createTextNode(p.model === 'ov' ? 'OV2.5-9B · codec 输入' : 'Qwen3.5-9B · 均匀帧'));
     var sub = document.createElement('div');
@@ -512,71 +525,82 @@
       r.appendChild(l); r.appendChild(v);
       tip.appendChild(r);
     }
-    row('每段视频视觉 token 数', fmtInt(p.tokens));
-    row('分数', Number(p.score).toFixed(2));
+    row('每段视频视觉 token 数', p.tokens.toLocaleString('en-US'));
+    row('分数', p.score.toFixed(2));
   }
 
-  function hideTip() {
-    if (tip) tip.hidden = true;
-    setHover(null);
-    if (started && !animating) render();
-    canvas.style.cursor = '';
-  }
+  // Use the nearest point in CSS pixels, even during reveal or after zoom.
+  // The highlight and tooltip stay anchored until a different point is hit.
+  function bindPoints(surface, points, width, height, colors) {
+    var parent = surface.parentElement;
+    var scroller = surface === canvas ? parent.parentElement : parent;
+    var marker = document.createElement('div');
+    marker.className = 'pareto-focus';
+    marker.hidden = true;
+    parent.appendChild(marker);
+    parent.appendChild(tip);
+    var current = null;
 
-  function pickAt(clientX, clientY) {
-    var rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    var dx = (clientX - rect.left) / rect.width * W;
-    var dy = (clientY - rect.top) / rect.height * H;
-    var best = null, bestD = 13 * 13;
-    for (var i = 0; i < pickables.length; i++) {
-      var p = pickables[i];
-      var ax = p.px - dx, ay = p.py - dy;
-      var d2 = ax * ax + ay * ay;
-      if (d2 < bestD) { bestD = d2; best = p; }
+    function clear() {
+      if (!current) return;
+      current = null;
+      marker.hidden = tip.hidden = true;
+      surface.style.cursor = '';
     }
-    return best;
-  }
 
-  function showTipFor(p, clientX, clientY) {
-    if (!tip) return;
-    fillTip(p);
-    setHover(p);
-    tip.hidden = false;
-    var sr = stage.getBoundingClientRect();
-    var px = clientX - sr.left, py = clientY - sr.top;
-    var tw = tip.offsetWidth, th = tip.offsetHeight;
-    var sw = stage.clientWidth, sh = stage.clientHeight;
-    var x = px + 14, y = py + 14;
-    if (x + tw > sw - 4) x = px - tw - 14;
-    if (y + th > sh - 4) y = py - th - 14;
-    x = Math.max(4, Math.min(x, sw - tw - 4));
-    y = Math.max(4, Math.min(y, sh - th - 4));
-    tip.style.left = x + 'px';
-    tip.style.top = y + 'px';
-    canvas.style.cursor = 'pointer';
-    if (started && !animating) render();
-  }
+    function inspect(e) {
+      if (e.type === 'pointermove' && e.pointerType === 'touch') return;
+      var rect = surface.getBoundingClientRect();
+      var sx = rect.width / width, sy = rect.height / height;
+      var best = null, distance = e.pointerType === 'touch' ? 18 : 12;
+      for (var i = 0; i < points.length; i++) {
+        var p = points[i];
+        var d = Math.hypot(rect.left + p.px * sx - e.clientX, rect.top + p.py * sy - e.clientY);
+        if (d < distance) { best = p; distance = d; }
+      }
+      if (best === current) return;
+      if (!best) { clear(); return; }
+      current = best;
+      var x = best.px * sx, y = best.py * sy;
+      marker.style.left = x + 'px';
+      marker.style.top = y + 'px';
+      marker.style.color = colors[best.model];
+      marker.style.borderRadius = best.model === 'ov' ? '2px' : '50%';
+      fillTip(best, colors[best.model]);
+      marker.hidden = tip.hidden = false;
+      surface.style.cursor = 'pointer';
 
-  canvas.addEventListener('pointermove', function (e) {
-    if (e.pointerType === 'touch' || animating) return;
-    var p = pickAt(e.clientX, e.clientY);
-    if (p) showTipFor(p, e.clientX, e.clientY);
-    else if (!tip.hidden || hovered) hideTip();
-  });
-  canvas.addEventListener('pointerleave', function () {
-    if (hovered || (tip && !tip.hidden)) hideTip();
-  });
-  canvas.addEventListener('pointerdown', function (e) {
-    if (animating) return;
-    var p = pickAt(e.clientX, e.clientY);
-    if (p) showTipFor(p, e.clientX, e.clientY);
-    else if (!tip.hidden) hideTip();
-  });
-  document.addEventListener('pointerdown', function (e) {
-    if (e.target !== canvas && hovered) hideTip();
-  });
-  window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && hovered) hideTip();
-  });
+      // Keep the tooltip inside the visible part of a horizontally scrolled chart.
+      var left = scroller.scrollLeft + 4;
+      var right = left + scroller.clientWidth - tip.offsetWidth - 8;
+      var top = rect.height - tip.offsetHeight - 4;
+      var tx = x + 16 <= right ? x + 16 : x - tip.offsetWidth - 16;
+      var ty = y - tip.offsetHeight / 2;
+      if (tx < left) ty = y > rect.height / 2 ? y - tip.offsetHeight - 14 : y + 14;
+      tip.style.left = Math.max(left, Math.min(right, tx)) + 'px';
+      tip.style.top = Math.max(4, Math.min(top, ty)) + 'px';
+    }
+
+    var events = new AbortController();
+    var options = { signal: events.signal };
+    surface.addEventListener('pointermove', inspect, options);
+    surface.addEventListener('pointerdown', inspect, options);
+    surface.addEventListener('pointerleave', function (e) {
+      if (e.pointerType !== 'touch') clear();
+    }, options);
+    scroller.addEventListener('scroll', clear, options);
+    window.addEventListener('resize', clear, options);
+    window.addEventListener('blur', clear, options);
+    document.addEventListener('pointerdown', function (e) {
+      if (e.target !== surface) clear();
+    }, options);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') clear();
+    }, options);
+    return function () {
+      events.abort();
+      clear();
+      marker.remove();
+    };
+  }
 })();

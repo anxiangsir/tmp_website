@@ -275,7 +275,7 @@
     d.line(start, yLoss - 5, start, yLoss, rust);
     d.line(start, yLoss, boundary - 4, yLoss, rust);
     d.line(boundary - 4, yLoss, boundary - 4, yLoss - 5, rust);
-    d.text((start + boundary - 4) / 2, yLoss + 12, target ? 'W₂ · SBFL' : 'W₁ · SBFL', rust);
+    d.text((start + boundary - 4) / 2, yLoss + 12, '响应时机', rust);
     d.text(x(stop), yLoss + 12, 'CE', rust);
     if (!target) {
       var cut = x(4) + pitch / 2 + 4;
