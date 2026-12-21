@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="wide">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -30,10 +30,17 @@
   <header class="site-header">
     <div class="site-header-inner">
       <a class="brand" href="#top">OneVision</a>
+      <button class="codec-toggle" type="button" aria-label="播放视频" hidden>▶</button>
       <a class="header-link" href="https://github.com/EvolvingLMMs-Lab" target="_blank" rel="noopener noreferrer">EvolvingLMMs Lab <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
+  <div class="ribbon" aria-hidden="true">
+    <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-1.webp" src="assets/codec-ribbon/row-1.mp4"></video>
+    <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-2.webp" src="assets/codec-ribbon/row-2.mp4"></video>
+    <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-3.webp" src="assets/codec-ribbon/row-3.mp4"></video>
+    <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-4.webp" src="assets/codec-ribbon/row-4.mp4"></video>
+  </div>
   <main class="page">
     <!-- ── Hero ─────────────────────────────────────────────────── -->
     <header class="hero">

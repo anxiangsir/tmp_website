@@ -109,3 +109,38 @@
     });
   });
 })();
+
+// Play the composite rows only while the ribbon is in view.
+(() => {
+  const ribbon = document.querySelector('.ribbon');
+  if (!ribbon) return;
+  const rows = [...ribbon.querySelectorAll('video')];
+  const toggle = document.querySelector('.codec-toggle');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let enabled = !reduced.matches;
+  let visible = false;
+
+  function sync() {
+    toggle.hidden = false;
+    toggle.textContent = enabled ? 'Ⅱ' : '▶';
+    toggle.title = enabled ? '暂停页顶视频' : '播放页顶视频';
+    toggle.setAttribute('aria-label', toggle.title);
+    if (!enabled || !visible || document.hidden) {
+      rows.forEach(row => row.pause());
+      return;
+    }
+    Promise.all(rows.map(row => row.play())).catch(error => {
+      if (error.name === 'AbortError') return;
+      enabled = false;
+      sync();
+    });
+  }
+
+  toggle.addEventListener('click', () => { enabled = !enabled; sync(); });
+  reduced.addEventListener('change', () => { enabled = !reduced.matches; sync(); });
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(ribbon);
+})();

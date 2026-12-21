@@ -78,6 +78,36 @@ sub, sup { font-size: 0.7em; }
 }
 .header-link:hover { background: var(--fill-2); color: var(--ink); text-decoration: none; }
 .header-link span { font-size: 12px; }
+.codec-toggle {
+  flex: none; margin-left: auto; width: 30px; height: 30px;
+  border: 1px solid var(--line); border-radius: 50%; background: #fff;
+  color: var(--ink-2); font: 600 12px/1 var(--font-sans); cursor: pointer;
+}
+.codec-toggle:hover { background: var(--fill); color: var(--ink); }
+
+/* Each strip contains a full row of clips. Even rows are offset by half a tile. */
+.ribbon {
+  display: grid; gap: clamp(1px, .12vw, 3px);
+  mask-image: linear-gradient(to right, #0004, #000 12% 88%, #0004);
+}
+.ribbon video {
+  display: block; width: 100%; min-width: 0;
+  height: clamp(58px, 5.6vw, 136px); object-fit: cover;
+}
+.ribbon + .page { padding-top: 32px; }
+@media (min-width: 1080px) {
+  html.wide { --measure: 1280px; --gutter: 5vw; }
+  .wide .hero-title { font-size: clamp(32px, 2.65vw, 38px); line-height: 1.4; }
+  .wide .hero-deck { font-size: 19px; line-height: 32px; }
+  .wide .academic-copy p, .wide .paper-section > p, .wide .experiment-block > p,
+  .wide .details-pad > p, .wide .contrib-list { line-height: 31px; }
+  .wide .ppl-frame { max-width: 1000px; }
+}
+@media (max-width: 640px) {
+  .ribbon + .page { padding-top: 18px; }
+  .site-header-inner { gap: 8px; }
+  .codec-toggle { width: 28px; height: 28px; }
+}
 
 /* ── Hero ───────────────────────────────────────────────────────── */
 .page { padding: 48px 0 112px; }
