@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="assets/vendor/katex/katex.min.css" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
   <script defer src="assets/vendor/katex/katex.min.js"></script>
   <script defer src="assets/vendor/katex/contrib/auto-render.min.js"></script>
   <script defer src="pareto-data.js"></script>
@@ -22,7 +22,7 @@
   <script defer src="pointing.js"></script>
   <script defer src="apc.js"></script>
   <script defer src="stream.js"></script>
-  <script defer src="main.js"></script>
+  <script defer src="main.js?v=2"></script>
 </head>
 <body id="top">
   <a class="skip" href="#motivation">跳到正文</a>
@@ -36,10 +36,12 @@
   </header>
 
   <div class="ribbon" aria-hidden="true">
-    <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-1.webp" src="assets/codec-ribbon/row-1.mp4"></video>
-    <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-2.webp" src="assets/codec-ribbon/row-2.mp4"></video>
-    <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-3.webp" src="assets/codec-ribbon/row-3.mp4"></video>
-    <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-4.webp" src="assets/codec-ribbon/row-4.mp4"></video>
+    <template>
+      <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-1.webp" src="assets/codec-ribbon/row-1.mp4"></video>
+      <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-2.webp" src="assets/codec-ribbon/row-2.mp4"></video>
+      <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-3.webp" src="assets/codec-ribbon/row-3.mp4"></video>
+      <video muted playsinline loop preload="none" poster="assets/codec-ribbon/row-4.webp" src="assets/codec-ribbon/row-4.mp4"></video>
+    </template>
   </div>
   <main class="page">
     <!-- ── Hero ─────────────────────────────────────────────────── -->

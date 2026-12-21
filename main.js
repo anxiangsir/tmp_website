@@ -110,37 +110,77 @@
   });
 })();
 
-// Play the composite rows only while the ribbon is in view.
+// A single animated image keeps the four rows moving in embedded phone browsers
+// without fullscreen video players or permission to autoplay.
 (() => {
   const ribbon = document.querySelector('.ribbon');
   if (!ribbon) return;
-  const rows = [...ribbon.querySelectorAll('video')];
+  const template = ribbon.querySelector('template');
+  let rows = [];
   const toggle = document.querySelector('.codec-toggle');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(max-width: 760px), (max-width: 1024px) and (pointer: coarse)');
+  const wechat = /MicroMessenger/i.test(navigator.userAgent);
   let enabled = !reduced.matches;
-  let visible = false;
+  let visible = !('IntersectionObserver' in window);
+  let useImage;
+  let blocked = false;
+  let revision = 0;
 
   function sync() {
+    const request = ++revision;
+    const run = enabled && visible && !document.hidden;
+    const image = wechat || mobile.matches || blocked;
     toggle.hidden = false;
     toggle.textContent = enabled ? 'Ⅱ' : '▶';
-    toggle.title = enabled ? '暂停页顶视频' : '播放页顶视频';
+    toggle.title = enabled ? '暂停页顶动画' : '播放页顶动画';
     toggle.setAttribute('aria-label', toggle.title);
-    if (!enabled || !visible || document.hidden) {
+    if (useImage !== image) {
+      useImage = image;
+      rows.forEach(row => row.pause());
+      rows = image ? [] : [...document.importNode(template.content, true).children];
+      ribbon.textContent = '';
+      for (const row of rows) ribbon.appendChild(row);
+      ribbon.classList.toggle('is-image', image);
+    }
+    ribbon.classList.toggle('is-moving', image && run);
+    if (image) return;
+    if (!run) {
       rows.forEach(row => row.pause());
       return;
     }
-    Promise.all(rows.map(row => row.play())).catch(error => {
-      if (error.name === 'AbortError') return;
-      enabled = false;
-      sync();
-    });
+
+    // Keep healthy rows playing if only one decoder fails.
+    let failed = 0;
+    for (const row of rows) {
+      row.muted = true;
+      const attempt = row.play();
+      if (attempt) attempt.catch(error => {
+        if (request !== revision || error.name === 'AbortError') return;
+        if (++failed === rows.length) {
+          blocked = true;
+          sync();
+        }
+      });
+    }
   }
 
   toggle.addEventListener('click', () => { enabled = !enabled; sync(); });
-  reduced.addEventListener('change', () => { enabled = !reduced.matches; sync(); });
+  for (const query of [mobile, reduced]) {
+    const onChange = () => {
+      if (query === reduced) enabled = !reduced.matches;
+      sync();
+    };
+    if (query.addEventListener) query.addEventListener('change', onChange);
+    else query.addListener(onChange);
+  }
   document.addEventListener('visibilitychange', sync);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    sync();
-  }).observe(ribbon);
+  window.addEventListener('pageshow', sync);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }).observe(ribbon);
+  }
+  sync();
 })();

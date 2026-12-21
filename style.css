@@ -87,12 +87,33 @@ sub, sup { font-size: 0.7em; }
 
 /* Each strip contains a full row of clips. Even rows are offset by half a tile. */
 .ribbon {
-  display: grid; gap: clamp(1px, .12vw, 3px);
+  --strip: clamp(58px, 5.6vw, 136px);
+  --seam: clamp(1px, .12vw, 3px);
+  display: grid; gap: var(--seam);
+  height: calc(4 * var(--strip) + 3 * var(--seam));
+  -webkit-mask-image: linear-gradient(to right, #0004, #000 12% 88%, #0004);
   mask-image: linear-gradient(to right, #0004, #000 12% 88%, #0004);
 }
 .ribbon video {
   display: block; width: 100%; min-width: 0;
-  height: clamp(58px, 5.6vw, 136px); object-fit: cover;
+  height: var(--strip); object-fit: cover;
+}
+.ribbon.is-image {
+  background: url("assets/codec-ribbon/mobile-still.webp") center / auto 100% repeat-x;
+}
+.ribbon.is-image.is-moving {
+  background-image: url("assets/codec-ribbon/mobile-motion.webp"), url("assets/codec-ribbon/mobile-still.webp");
+}
+/* Render while deferred scripts load, even in older mobile webviews. */
+@media (max-width: 760px) {
+  .ribbon:not(.is-image) {
+    background: url("assets/codec-ribbon/mobile-still.webp") center / auto 100% repeat-x;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .ribbon:not(.is-image) {
+    background-image: url("assets/codec-ribbon/mobile-motion.webp"), url("assets/codec-ribbon/mobile-still.webp");
+  }
 }
 .ribbon + .page { padding-top: 32px; }
 @media (min-width: 1080px) {
